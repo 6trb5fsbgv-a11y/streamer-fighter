@@ -131,7 +131,9 @@ window.SF = window.SF || {};
   A.afterLogin = async function (isNew) {
     const row = await pull(); A.cloud = row;
     if (hasSave(row)) { restore(row); return { reload: true, restored: true }; }
-    lastPushed = ''; await push(); // erstes Anmelden: Gast-Fortschritt hochladen
+    // Keine (oder leere) Cloud-Sicherung: den Stand von diesem Gerät hochladen, Admin/Titel aus der Cloud übernehmen
+    const p = SF.Profile && SF.Profile.p; if (p && applyCloudFlags(p, row)) SF.Profile.save();
+    lastPushed = ''; await push();
     return { reload: false, uploaded: true, isNew: !!isNew };
   };
 
@@ -153,7 +155,7 @@ window.SF = window.SF || {};
       // Auf einem anderen Gerät weitergespielt? Dann den neueren Cloud-Stand holen.
       if (hasSave(row) && row.updated_at && new Date(row.updated_at).toISOString() !== raw.get(SYNC_KEY) && new Date(row.updated_at) > new Date(raw.get(SYNC_KEY) || 0)) { restore(row); return { reload: true }; }
       if (row) { const p = SF.Profile && SF.Profile.p; if (p && applyCloudFlags(p, row)) SF.Profile.save(); }
-      else schedulePush();
+      if (!hasSave(row)) { lastPushed = ''; schedulePush(); }
     } catch (e) { /* offline: lokal weiterspielen */ }
     return null;
   };
