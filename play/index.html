@@ -48,6 +48,7 @@ select,input[type=text]{background:#0f0826;border:2px solid var(--line);border-r
 .card.locked canvas{filter:grayscale(1) brightness(.45)}.card.locked b{color:var(--dim)}.card.locked small{color:var(--gold)}.card.locked::after{content:"\1F512";position:absolute;top:6px;right:8px;font-size:16px}
 .rank{font-weight:700;padding:1px 8px;border-radius:4px;background:#1a0b2e;border:2px solid currentColor;font-size:13px}.rankb{font-weight:700;margin-left:6px;font-size:12px}
 #codeIn{text-transform:uppercase;letter-spacing:2px;font-family:"Press Start 2P","SF Pixel",monospace;font-size:14px;min-width:220px;-webkit-user-select:text;user-select:text}
+.adminb{display:inline-block;background:#ff3b3b;color:#fff;font-size:10px;padding:2px 6px;border-radius:4px;letter-spacing:1px;vertical-align:middle;box-shadow:0 0 8px #ff3b3b}
 #codeSt.ok{color:#5df08a;font-weight:700}#codeSt.bad{color:#ff8080;font-weight:700}
 .pickcards{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:14px 0}
 .pickcards button{background:var(--panel2);border:3px solid var(--line);border-radius:8px;padding:10px 10px 12px;width:170px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:var(--ink)}
@@ -545,7 +546,7 @@ body.demo>*:not(#cv){display:none!important}
       <label>Rang <select id="admRank"></select></label><button id="admRankSet">Setzen</button></div>
     <label class="chk"><input type="checkbox" id="admUlt"> Ultra im Kampf immer sofort bereit</label>
     <p class="status" id="admSt"></p>
-    <div class="row right"><button id="admOff">Admin-Modus aus</button><button class="primary" id="admClose">Fertig</button></div>
+    <div class="row right"><button class="primary" id="admClose">Fertig</button></div>
   </div>
 </section>
 

@@ -278,7 +278,7 @@
   function updateWallet() {
     const p = Profile.p;
     document.querySelectorAll('.coins').forEach(el => { el.textContent = p.coins.toLocaleString('de-DE'); });
-    $('tMe').textContent = p.name + (p.admin ? ' [ADMIN]' : ''); $('btnAdminOpen').hidden = !p.admin; $('tLvl').textContent = 'Pass ' + Profile.tier();
+    $('tMe').innerHTML = ''; $('tMe').append(p.name); if (p.admin) { const b = document.createElement('span'); b.className = 'adminb'; b.textContent = 'ADMIN'; $('tMe').append(' ', b); } $('btnAdminOpen').hidden = !p.admin; $('tLvl').textContent = 'Pass ' + Profile.tier();
     $('tPlv').textContent = 'Lv. ' + Progress.level();
     const rk = Progress.rank(); $('tRank').textContent = rk.name; $('tRank').style.color = rk.col;
     $('pfRank').textContent = 'Rang: ' + rk.name + ' (' + rk.rp.toLocaleString('de-DE') + ' Punkte)' + (rk.next ? ' – noch ' + rk.need.toLocaleString('de-DE') + ' bis ' + rk.next + '. Punkte gibt es für Siege gegen starke CPUs (Stufe 7–9) und online.' : ' – höchster Rang!');
@@ -387,7 +387,7 @@
       if (sl.type === 'off') return;
       const net = sl.type === 'human' && sl.ctrl === 'net', n = links[si];
       if (net && !(n && n.link.open)) return;
-      const name = sl.type === 'cpu' ? 'CPU ' + (si + 1) : net ? ((n.me && n.me.name) || 'Freund') : si === ownerSlot() ? Profile.p.name : 'P' + (si + 1);
+      const name = sl.type === 'cpu' ? 'CPU ' + (si + 1) : net ? ((n.me && n.me.name) || 'Freund') : si === ownerSlot() ? myName() : 'P' + (si + 1);
       out.push({ s: si, n: name, ch: charDef(sl.char).name, host: !net && sl.type === 'human' && si === ownerSlot(), cpu: sl.type === 'cpu' });
     });
     return out;
@@ -412,7 +412,7 @@
   }
   function sendLobby() {
     if (!links.some(Boolean)) return;
-    broadcast({ t: 'lobby', code: party ? party.code : '', map: mapLabel(), host: Profile.p.name, members: lobbyMembers().map(m => ({ s: m.s, n: m.n, ch: m.ch, h: m.host ? 1 : 0 })) });
+    broadcast({ t: 'lobby', code: party ? party.code : '', map: mapLabel(), host: myName(), members: lobbyMembers().map(m => ({ s: m.s, n: m.n, ch: m.ch, h: m.host ? 1 : 0 })) });
   }
   // Der Spieler, dem das Profil gehört: erstes menschliches Feld am eigenen Gerät
   function ownerSlot() { return slots.findIndex(s => s.type === 'human' && s.ctrl !== 'net'); }
@@ -599,7 +599,7 @@
     if (m.t === 'hello') {
       g.slot = Math.max(0, Math.min(3, m.slot | 0)); g.roster = Array.isArray(m.roster) ? m.roster.slice(0, 80) : []; g.pick = m.char | 0;
       renderPicks(g);
-      const p = Profile.p; g.link.send(Object.assign({ t: 'me', name: p.name, lvl: Progress.level() }, p.eq));
+      const p = Profile.p; g.link.send(Object.assign({ t: 'me', name: myName(), lvl: Progress.level() }, p.eq));
       renderEmoBar('joinEmo', i => g.link.send({ t: 'emo', i }));
     } else if (m.t === 'lobby') renderGuestLobby(m);
     else if (m.t === 'lemo') lobbyEmote(String(m.n || '?').slice(0, 16), { ico: String(m.ico || '').slice(0, 8), name: String(m.txt || '').slice(0, 24) }, false);
@@ -874,7 +874,7 @@
       if (cos) { f.hat = cos.hat ? Profile.hatFn(cos.hat) : null; f.trail = cos.trail || ''; }
       if (sl.owner) f.setGear(Profile.gear(Profile.p.eq));
       else if (sl.ctrl === 'net' && links[sl.si] && links[sl.si].me) f.setGear(Profile.gear(links[sl.si].me)); // Kräfte des Freundes
-      f.pname = sl.owner ? Profile.p.name : sl.ctrl === 'net' && links[sl.si] && links[sl.si].me ? links[sl.si].me.name : '';
+      f.pname = sl.owner ? myName() : sl.ctrl === 'net' && links[sl.si] && links[sl.si].me ? links[sl.si].me.name : '';
       f.net = sl.ctrl === 'net'; f.owner = !!sl.owner; f.si = sl.si;
       f.plvl = sl.owner ? Progress.level() : f.net && links[sl.si] && links[sl.si].me ? links[sl.si].me.lvl : 0;
       if (sl.dummy) { f.dummy = true; f.label = 'DUMMY'; }
@@ -1186,6 +1186,8 @@
     };
     return b;
   }
+  // Angezeigter Name (mit ADMIN-Abzeichen)
+  function myName() { return Profile.p.name + (Profile.p.admin ? ' [ADMIN]' : ''); }
   // Geheim-Codes (ganz unten im Shop)
   async function useCode() {
     const st = $('codeSt'), b = $('btnCode'); b.disabled = true; st.className = 'status'; st.textContent = 'Prüfe …';
@@ -1220,7 +1222,7 @@
   $('admRankSet').onclick = () => { const i = +$('admRank').value; Profile.p.stats.rp = Progress.RANKS[i][1]; admDone('Rang ist jetzt ' + Progress.RANKS[i][0]); };
   $('admMiss').onclick = () => { const p = Profile.p, m = Progress.missions(); m.daily.forEach(k => { p.miss.dp[k.stat] = Math.max(p.miss.dp[k.stat] | 0, k.goal); }); m.weekly.forEach(k => { p.miss.wp[k.stat] = Math.max(p.miss.wp[k.stat] | 0, k.goal); }); admDone('Alle Aufgaben fertig – jetzt unter „Aufgaben“ abholen'); };
   $('admUlt').onchange = () => { Profile.p.adminUltra = $('admUlt').checked; admDone($('admUlt').checked ? 'Ultra ist im Kampf immer sofort bereit' : 'Ultra wieder normal'); };
-  $('admOff').onclick = () => { const p = Profile.p; p.admin = false; p.adminUltra = false; Profile.save(); show('admin', false); updateWallet(); toast('Admin-Modus aus. Mit dem Code kannst du ihn wieder einschalten.'); };
+  
   $('admClose').onclick = () => { show('admin', false); Audio.play('back'); };
   $('btnAdminOpen').onclick = openAdmin;
   $('codeIn').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') useCode(); });
@@ -1271,7 +1273,7 @@
     const kind = Profile.slotKind(lockKind), power = Profile.POWER_KINDS.includes(kind);
     const c = $('lockCv'), x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); x.imageSmoothingEnabled = false;
     Skins.drawFigure(x, previewSkin(), { rarm: 0.25, larm: -0.25, head: 0.05, hat: p.eq.hat ? Profile.hatFn(p.eq.hat) : null }, 100, 220, 1, 5);
-    $('lockName').textContent = p.name; $('lockTitle').textContent = (Profile.item(p.eq.title) || {}).name || '';
+    $('lockName').textContent = myName(); $('lockTitle').textContent = (Profile.item(p.eq.title) || {}).name || '';
     $('emoSlots').hidden = lockKind !== 'emote';
     if (lockKind === 'emote') { renderEmoLocker(box); return; }
     if (lockKind !== 'title') {
@@ -1439,7 +1441,7 @@
   }
   function renderFriends() {
     if (!Friends || $('friends').hidden) return;
-    const p = Profile.p; $('frMe').textContent = p.name;
+    const p = Profile.p; $('frMe').textContent = myName();
     const st = $('frStatus'); st.textContent = !Friends.supported ? 'Geht in diesem Browser nicht' : Friends.connected ? 'Verbunden' : 'Verbinde …'; st.classList.toggle('ok', Friends.connected);
     const rq = $('frReq'); rq.textContent = '';
     p.reqIn.forEach(r => frRow(rq, r.n, 'möchte dein Freund sein', null, [['Annehmen', () => { Friends.accept(r.id, r.n); Audio.play('select'); }, 'primary'], ['Ablehnen', () => { Friends.decline(r.id); Audio.play('back'); }]]));
@@ -1495,7 +1497,7 @@
     setTimeout(() => d.remove(), 7000); Audio.play('chat');
     if (relay) broadcast({ t: 'lemo', n: name, ico: it.ico, txt: it.name });
   }
-  function renderPartyEmo() { renderEmoBar('partyEmo', (i, it) => lobbyEmote(Profile.p.name, it, true)); }
+  function renderPartyEmo() { renderEmoBar('partyEmo', (i, it) => lobbyEmote(myName(), it, true)); }
   // Touch: Emote-Knopf öffnet die Auswahl
   $('tEmo').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); const pk = $('tEmoPick'); pk.hidden = !pk.hidden; if (!pk.hidden) renderEmoBar('tEmoPick', i => { pk.hidden = true; if (scene === 'remote') { if (guest && guest.link.open) guest.link.send({ t: 'emo', i }); } else { const f = G.fighters.find(x => x.ctrl === 'touch'); if (f && !paused) doEmote(f, i, Profile.p.eq); } }); });
 

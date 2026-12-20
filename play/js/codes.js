@@ -6,8 +6,15 @@ window.SF = window.SF || {};
   'use strict';
   // h = Hash, coins = Münzen, until = letzter gültiger Tag (JJJJ-MM-TT) oder leer, note = nur für uns (wird nicht angezeigt)
   const CODES = [
-    { h: '7bb7f33fff1a5384766cfba70335e53538d2bbbead1347ffd7350b3a6836fd87', coins: 100, until: '', note: 'Beispiel-Code, 100 Münzen' },
-    // Admin-Modus: öffnet das Admin-Menü (geheim halten! geht beliebig oft)
+    // Normale Codes (vom kleinsten zum besten)
+    { h: 'ed360bb06ae4db78fa327421206879fdd34edded6c2c17886e7ce3abec3d9509', coins: 50, until: '', note: '50 Münzen' },
+    { h: '7bb7f33fff1a5384766cfba70335e53538d2bbbead1347ffd7350b3a6836fd87', coins: 100, until: '', note: '100 Münzen' },
+    { h: '90e3a55ca343c3f26f0440eb757fc2e5338b4313ebcfa0152192fb0ae6cadd2a', coins: 250, until: '', note: '250 Münzen' },
+    { h: 'ae7d82d1d96f85d15bac5f40ac15663506fa04be9cb0a6bad1801b47fdc10384', coins: 500, until: '', note: '500 Münzen' },
+    { h: '6b53ddae005d311ef3d9c109b3189c225287a8092418fa202ae21421a64ab164', coins: 1000, until: '', note: '1.000 Münzen' },
+    { h: 'f2b95ba945aa85c0a434e084bfec73cfbbff3e52c6030cc718ff2dc0ce297c37', coins: 2500, until: '', note: '2.500 Münzen' },
+    { h: 'e7bbca69346b7db011746ec876ade961e9ef46c316cbbe08d318c809faa594bc', coins: 5000, until: '', note: '5.000 Münzen' },
+    // Admin-Code: macht das Profil für immer zum Admin (pro Profil nur einmal einlösbar, geheim halten!)
     { h: '1e53cef3f337b23df8d9f9e3c5e574116e03bde2e1ae9937d1394c69500ed5de', coins: 0, admin: true, until: '', note: 'Admin-Code' }
   ];
 
@@ -24,8 +31,8 @@ window.SF = window.SF || {};
     const h = await sha('sf:' + code), c = CODES.find(k => k.h === h);
     if (!c) return { ok: false, msg: 'Diesen Code gibt es nicht. Schau nochmal genau hin!' };
     const p = SF.Profile.p; if (!p.codes || typeof p.codes !== 'object') p.codes = {};
-    if (c.admin) { p.admin = true; p.adminEver = true; SF.Profile.save(); return { ok: true, coins: 0, admin: true }; }
-    if (p.codes[h]) return { ok: false, msg: 'Diesen Code hast du schon eingelöst.' };
+    if (p.codes[h] || (c.admin && p.admin)) return { ok: false, msg: c.admin ? 'Du bist schon Admin! Das Admin-Menü findest du unter Einstellungen.' : 'Diesen Code hast du schon eingelöst.' };
+    if (c.admin) { p.codes[h] = Date.now(); p.admin = true; p.adminEver = true; SF.Profile.save(); return { ok: true, coins: 0, admin: true }; }
     if (c.until) { const d = new Date(), today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); if (today > c.until) return { ok: false, msg: 'Dieser Code ist leider abgelaufen.' }; }
     p.codes[h] = Date.now(); p.coins += c.coins;
     SF.Profile.save();
