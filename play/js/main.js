@@ -1186,6 +1186,18 @@
     };
     return b;
   }
+  // Geheim-Codes (ganz unten im Shop)
+  async function useCode() {
+    const st = $('codeSt'), b = $('btnCode'); b.disabled = true; st.className = 'status'; st.textContent = 'Prüfe …';
+    try {
+      const r = await SF.Codes.redeem($('codeIn').value);
+      if (r.ok) { st.className = 'status ok'; st.textContent = 'Code eingelöst! +' + r.coins.toLocaleString('de-DE') + ' Münzen'; Audio.play('hype'); $('codeIn').value = ''; updateWallet(); toast('+' + r.coins + ' Münzen durch Code!'); notify(Progress.checkAll()); }
+      else { st.className = 'status bad'; st.textContent = r.msg; Audio.play('back'); }
+    } catch (e) { st.className = 'status bad'; st.textContent = 'Das hat nicht geklappt. Versuch es nochmal.'; }
+    b.disabled = false;
+  }
+  $('btnCode').onclick = useCode;
+  $('codeIn').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') useCode(); });
   function renderShop() {
     const t = Profile.shopToday();
     const fill = (box, list, size) => { $(box).textContent = ''; list.forEach(it => $(box).appendChild(itemCard(it, size, d => d.appendChild(buyBtn(it))))); };

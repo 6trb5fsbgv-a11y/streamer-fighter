@@ -33,7 +33,7 @@ window.SF = window.SF || {};
       const ledgeX = toStage > 0 ? M.x0 : M.x1, distX = Math.abs(f.x - ledgeX);
       inp.x = toStage;
       if (st === 'air') {
-        if (f.vy > -1 && f.y > -60 && f.jumps > 0 && !f.pin.jump && R() < 0.35 + lvl * 0.07) inp.jump = 1;
+        if (f.vy > -1 && f.y > -60 && f.jumps > 0 && !f.pin.jump && R() < 0.3 + lvl * 0.055) inp.jump = 1;
         else if (f.jumps === 0 && !f.sideB && distX > 260 && f.y < 60 && R() < 0.3) { inp.special = 1; inp.x = toStage; }
         else if (f.jumps === 0 && !ai.upB && f.vy > 0 && (f.y > -30 || distX > 200)) { inp.special = 1; inp.y = -1; inp.x = toStage * (distX > 100 ? 0.8 : 0.2); ai.upB = true; }
       }
@@ -56,7 +56,8 @@ window.SF = window.SF || {};
       if (ai.hold) { inp.x = ai.hold.x; inp.y = ai.hold.y; inp.shield = ai.hold.shield || 0; }
       f.in = inp; return;
     }
-    ai.wait = Math.max(1, Math.round(13 - lvl * 1.35 + R() * 4));
+    // Langsamer als früher (Spieler fanden die CPU zu stark); ab und zu kurz abgelenkt
+    ai.wait = Math.max(3, Math.round(20 - lvl * 1.45 + R() * 6)) + (R() < 0.12 ? 8 + ((R() * 14) | 0) : 0);
     ai.hold = null;
 
     const t = nearestFoe(f, G);
@@ -67,13 +68,13 @@ window.SF = window.SF || {};
     // RAID!
     if (f.hype >= 100 && adx < 650 && (f.ground || f.y < 0) && R() < 0.5) { f.raidReq = true; f.in = inp; return; }
     // Ultra und Spezial 2 (wenn bereit)
-    if (f.cd && f.cd.ul <= 0 && !tOff && adx < 420 && Math.abs(dy) < 200 && R() < 0.02 + lvl * 0.012) { inp.ultra = 1; f.dir = face; f.in = inp; return; }
-    if (f.cd && f.cd.s2 <= 0 && f.ground && adx > 180 && adx < 700 && Math.abs(dy) < 80 && R() < 0.02 + lvl * 0.01) { inp.special2 = 1; inp.x = face; f.in = inp; return; }
+    if (f.cd && f.cd.ul <= 0 && !tOff && adx < 420 && Math.abs(dy) < 200 && R() < 0.01 + lvl * 0.006) { inp.ultra = 1; f.dir = face; f.in = inp; return; }
+    if (f.cd && f.cd.s2 <= 0 && f.ground && adx > 180 && adx < 700 && Math.abs(dy) < 80 && R() < 0.01 + lvl * 0.006) { inp.special2 = 1; inp.x = face; f.in = inp; return; }
 
     // Verteidigung
     const threat = (t.state === 'attack' || t.state === 'special') && t.move && t.move.hits && t.move.hits.length && t.mt < t.move.hits[0].f0 && adx < 130 && Math.abs(dy) < 120;
     const proj = G.projs.find(p => p.owner !== f && p.type !== 'mine' && Math.abs(p.x - f.x) < 140 && Math.abs(p.y - (f.y - 50)) < 70 && Math.sign(p.vx) === Math.sign(f.x - p.x));
-    if ((threat || proj) && f.ground && R() < lvl * 0.075) {
+    if ((threat || proj) && f.ground && R() < lvl * 0.045) {
       const c = R();
       if (c < 0.55) { ai.shieldT = 8 + ((R() * 10) | 0); inp.shield = 1; }
       else if (c < 0.8) { inp.shield = 1; inp.y = 1; }
@@ -94,8 +95,8 @@ window.SF = window.SF || {};
       if (close && vClose) {
         inp.x = 0;
         if (f.dir !== face) inp.x = face * 0.4;
-        const c = R(), killy = t.damage > 95 - lvl * 3;
-        if (killy && c < 0.6) { inp.attack = 1; inp.x = face; ai.charge = Math.round(R() * 18 * (lvl / 9)); ai.hold = { x: face, y: 0 }; }
+        const c = R(), killy = t.damage > 110 - lvl * 2;
+        if (killy && c < 0.6) { inp.attack = 1; inp.x = face; ai.charge = Math.round(R() * 12 * (lvl / 9)); ai.hold = { x: face, y: 0 }; }
         else if (c < 0.35) inp.attack = 1;
         else if (c < 0.6) { inp.attack = 1; inp.x = face; }
         else if (c < 0.78) { inp.attack = 1; inp.y = 1; }
@@ -106,7 +107,7 @@ window.SF = window.SF || {};
       if (adx < 90 && dy < -60 && dy > -170) { if (R() < 0.5) { inp.attack = 1; inp.y = -1; } else inp.jump = 1; f.in = inp; return; }
       if (adx < 120 && dy < -150) { inp.jump = 1; ai.hold = { x: face * 0.5, y: 0 }; f.in = inp; return; }
       // Fernkampf
-      if (adx > 260 && Math.abs(dy) < 80 && R() < 0.06 + lvl * 0.025) { inp.special = 1; f.dir = face; f.in = inp; return; }
+      if (adx > 260 && Math.abs(dy) < 80 && R() < 0.04 + lvl * 0.015) { inp.special = 1; f.dir = face; f.in = inp; return; }
       // Annähern / Kantenwache
       let tx = t.x;
       if (tOff) tx = Math.max(M.x0 + 30, Math.min(M.x1 - 30, t.x));
@@ -115,7 +116,7 @@ window.SF = window.SF || {};
       if (f.x + inp.x * 40 < M.x0 + 20 || f.x + inp.x * 40 > M.x1 - 20) { if (f.ground === M) inp.x = 0; }
       if (f.ground !== M && dy > 60 && adx < 260 && R() < 0.4) { inp.y = 1; ai.hold = { x: 0, y: 0 }; ai.wait = 1; f.in = inp; f.pin.y = 0; return; }
       if (dy < -110 && adx < 240 && R() < 0.25) inp.jump = 1;
-      if (adx > 200 && R() < 0.04 * lvl && !tOff) { inp.special = 1; inp.x = face; }
+      if (adx > 200 && R() < 0.025 * lvl && !tOff) { inp.special = 1; inp.x = face; }
       ai.hold = { x: inp.x, y: 0 };
     } else {
       // In der Luft
@@ -133,7 +134,8 @@ window.SF = window.SF || {};
       ai.hold = { x: inp.x, y: 0 };
     }
     // Fehler auf niedrigen Stufen
-    if (lvl < 4 && R() < 0.25) { inp.attack = 0; inp.special = 0; inp.special2 = 0; inp.ultra = 0; }
+    // Fehler auf allen Stufen, unten mehr (Stufe 1: ca. 45 %, Stufe 9: ca. 13 %)
+    if (R() < 0.49 - lvl * 0.04) { inp.attack = 0; inp.special = 0; inp.special2 = 0; inp.ultra = 0; }
     f.in = inp;
   }
 

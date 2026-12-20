@@ -47,6 +47,8 @@ select,input[type=text]{background:#0f0826;border:2px solid var(--line);border-r
 .card:hover{border-color:var(--line)}.card.sel{border-color:var(--gold)}
 .card.locked canvas{filter:grayscale(1) brightness(.45)}.card.locked b{color:var(--dim)}.card.locked small{color:var(--gold)}.card.locked::after{content:"\1F512";position:absolute;top:6px;right:8px;font-size:16px}
 .rank{font-weight:700;padding:1px 8px;border-radius:4px;background:#1a0b2e;border:2px solid currentColor;font-size:13px}.rankb{font-weight:700;margin-left:6px;font-size:12px}
+#codeIn{text-transform:uppercase;letter-spacing:2px;font-family:"Press Start 2P","SF Pixel",monospace;font-size:14px;min-width:220px;-webkit-user-select:text;user-select:text}
+#codeSt.ok{color:#5df08a;font-weight:700}#codeSt.bad{color:#ff8080;font-weight:700}
 .pickcards{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:14px 0}
 .pickcards button{background:var(--panel2);border:3px solid var(--line);border-radius:8px;padding:10px 10px 12px;width:170px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:var(--ink)}
 .pickcards button:hover,.pickcards button:focus-visible{border-color:var(--gold);transform:translateY(-3px)}
@@ -458,6 +460,11 @@ body.demo>*:not(#cv){display:none!important}
   <h3>Emotes <small>Sprechblasen für Kampf und Party</small></h3>
   <div class="items" id="shopEmo"></div>
   <p class="note">Münzen gibt es nur durch Spielen: Kämpfe, Tagesbonus, Aufgaben, große Herausforderungen, Erfolge und Level-Aufstiege. Echtes Geld wird nie gebraucht.</p>
+  <div class="panel wide codebox">
+    <h3>Code einlösen <small>geheime Codes aus Social Media</small></h3>
+    <div class="row left"><input type="text" id="codeIn" maxlength="32" placeholder="CODE EINGEBEN" autocomplete="off" spellcheck="false" aria-label="Code"><button class="primary" id="btnCode">Einlösen</button></div>
+    <p class="status" id="codeSt" aria-live="polite"></p>
+  </div>
   <div class="row actions"><button class="primary" id="btnShopBack">Zurück</button></div>
 </section>
 
@@ -589,6 +596,7 @@ body.demo>*:not(#cv){display:none!important}
 <script src="js/account.js"></script>
 <script src="js/profile.js"></script>
 <script src="js/progress.js"></script>
+<script src="js/codes.js"></script>
 <script src="js/intro.js"></script>
 <script src="js/friends.js"></script>
 <script src="js/main.js"></script>
