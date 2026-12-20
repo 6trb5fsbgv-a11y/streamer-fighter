@@ -59,7 +59,7 @@ window.SF = window.SF || {};
     this.shieldHP = this.sh().max; this.inv = first ? 0 : 999; this.fastfall = false; this.sideB = false; this.airdodge = false;
     this.ledge = null; this.ledgeCD = 0; this.item = null; this.lastHit = -1; this.lastHitT = 0; this.counter = 0; this.flash = 0; this.dmgShake = 0;
     this.trail = 0; this.dropT = 0; this.respawnT = 0; this.landLag = 0; this.invisible = false; this.held = 0;
-    if (!first) { this.damage = 0; this.x = 0; this.y = -430; this.respawnT = 170; }
+    if (!first) { this.damage = 0; this.x = 0; this.y = 640; this.respawnT = 200; this.flipT = 0; } // fliegt von unten zurück (wie im Menü-Hintergrund)
   };
 
   FP.pressed = function (k) { return this.in[k] && !this.pin[k]; };
@@ -92,7 +92,7 @@ window.SF = window.SF || {};
       if (this.frozen <= 0) { this.hitstun = 0; this.setState(this.ground ? 'idle' : 'air'); FX.burst(this.x, this.y - 50, '#bff4ff', 14, 6, 8, 22); }
       return;
     }
-    this.t++; this.animT++;
+    this.t++; this.animT++; if (this.flipT > 0) this.flipT--;
     if (this.inv > 0 && this.inv < 999) this.inv--;
     if (this.flash > 0) this.flash--;
     if (this.ledgeCD > 0) this.ledgeCD--;
@@ -106,8 +106,8 @@ window.SF = window.SF || {};
         return;
       case 'respawn':
         this.respawnT--; this.vx = 0; this.vy = 0;
-        if (this.y < -320) this.y += 3;
-        if (this.respawnT <= 0 || (this.t > 30 && (Math.abs(i.x) > 0.5 || i.y > 0.5 || this.pressed('jump') || this.pressed('attack') || this.pressed('special')))) {
+        if (this.y > -318) { this.y += (-326 - this.y) * 0.09; if (this.y < -316) this.y = -320; }
+        if (this.respawnT <= 0 || (this.t > 45 && this.y <= -318 && (Math.abs(i.x) > 0.5 || i.y > 0.5 || this.pressed('jump') || this.pressed('attack') || this.pressed('special')))) {
           this.setState('air'); this.inv = 110; this.jumps = this.st.jumps - 1;
         }
         return;
@@ -199,7 +199,7 @@ window.SF = window.SF || {};
       return this.startMove('nair');
     }
     if ((this.pressed('jump') || (tap.up && !i.jump)) && this.jumps > 0) {
-      this.jumps--; this.vy = -this.st.jump * 0.92; this.fastfall = false;
+      this.jumps--; this.vy = -this.st.jump * 0.92; this.fastfall = false; this.flipT = 26; // Salto beim Doppelsprung
       if (Math.abs(i.x) > 0.3) { this.vx = i.x * this.st.air; this.dir = Math.sign(i.x); }
       A('djump'); FX.add({ type: 'ring', x: this.x, y: this.y, col: 'rgba(255,255,255,0.8)', size: 10, grow: 2.5, life: 14 });
       return;
@@ -484,6 +484,7 @@ window.SF = window.SF || {};
   // h: {dmg, ang, bkb, kbg}, dir: Richtung des Angreifers, src: Fighter oder null
   function applyHit(att, t, h, dir, mult, hx, hy, opts) {
     opts = opts || {};
+    if (t.godMode) return; // Admin: unverwundbar im Training
     mult = mult || 1;
     const pw = att ? att.st.power : 1;
     // Konter

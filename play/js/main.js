@@ -16,7 +16,8 @@
   let W = 1280, H = 720, dpr = 1, time = 0;
   let scene = 'title', paused = false, countdown = 0, endT = 0, timeLeft = 0, timed = false, winner = null;
   let sfxPref = true;
-  let training = false; // Trainingsmodus: Dummy wehrt sich nicht, Schadenszahlen und Combo-Zähler
+  let training = false;
+  let rankedMatch = false; // Ranked-Kampf (1 gegen 1 gegen eine starke CPU) // Trainingsmodus: Dummy wehrt sich nicht, Schadenszahlen und Combo-Zähler
   const train = { n: 0, dmg: 0, lastF: -999, pre: '', best: 0 };
   const settings = { stocks: 3, time: 0, items: 1, chat: 1, map: Profile.p.prefs.map || 'random' };
 
@@ -253,7 +254,7 @@
 
   // ---------- Szenen ----------
   const PAGES = ['settings', 'shop', 'locker', 'pass', 'ranks', 'friends', 'missions', 'achv'];
-  const screens = ['title', 'select', 'custom', 'help', 'pause', 'results', 'invite', 'join', 'daily', 'tut', 'pick', 'admin'].concat(PAGES);
+  const screens = ['title', 'select', 'custom', 'help', 'pause', 'results', 'invite', 'join', 'daily', 'tut', 'pick', 'admin', 'reveal', 'partyPop', 'gift', 'rkup'].concat(PAGES);
   function isOpen(id) { return !$(id).hidden; }
   function show(id, on) { $(id).hidden = !on; syncFbox(); }
   function only(id) { screens.forEach(s => { $(s).hidden = s !== id; }); syncFbox(); }
@@ -281,7 +282,8 @@
     $('tMe').innerHTML = ''; $('tMe').append(p.name); badges().forEach(t => { const b = document.createElement('span'); b.className = 'adminb' + (t === 'ADMIN' ? '' : ' og'); b.textContent = t; $('tMe').append(' ', b); });
     $('tKeys').textContent = p.skinKeys | 0; $('tKeyW').classList.toggle('glow', pendingPicks() > 0); $('btnAdminOpen').hidden = !p.admin; $('tLvl').textContent = 'Pass ' + Profile.tier();
     $('tPlv').textContent = 'Lv. ' + Progress.level();
-    const rk = Progress.rank(); $('tRank').textContent = rk.name; $('tRank').style.color = rk.col;
+    const rk = Progress.rank(), rkd = Progress.ranked();
+    if (p.rkSeasonNote) { const n = p.rkSeasonNote; delete p.rkSeasonNote; Profile.save(); setTimeout(() => toast('Neue Saison! Für ' + n.best + ' in der ' + n.old + ' bekommst du ' + n.coins + ' Münzen.'), 800); } $('tRank').textContent = ''; $('tRank').append(rkEmblem(rkd, 'small'), ' ' + rkd.full); $('tRank').style.color = rkd.col;
     $('pfRank').textContent = 'Rang: ' + rk.name + ' (' + rk.rp.toLocaleString('de-DE') + ' Punkte)' + (rk.next ? ' – noch ' + rk.need.toLocaleString('de-DE') + ' bis ' + rk.next + '. Punkte gibt es für Siege gegen starke CPUs (Stufe 7–9) und online.' : ' – höchster Rang!');
     const n = Progress.claimable(), bd = $('missBadge'); bd.textContent = n; bd.hidden = !n;
   }
@@ -510,7 +512,9 @@
       err => { $('invStatus').textContent = err.message; });
   };
   $('btnInvCancel').onclick = () => { show('invite', false); if (scene === 'select') renderSlots(); };
-  $('btnInviteT').onclick = () => { Audio.init(); goSelect(); createParty(); };
+  $('btnPartyM').onclick = () => { Audio.init(); show('partyPop', true); Audio.play('select'); $('btnInviteT').focus(); };
+  $('btnPartyPopX').onclick = () => { show('partyPop', false); Audio.play('back'); };
+  $('btnInviteT').onclick = () => { show('partyPop', false); Audio.init(); goSelect(); createParty(); };
 
   // ---------- Online: Freund nimmt Einladung an ----------
   let guest = null, gparty = null;
@@ -519,7 +523,7 @@
     show('join', true); $('joinStep1').hidden = false; $('joinStep2').hidden = true; $('joinStep3').hidden = true;
     $('joinStatus').textContent = ''; $('btnJoinCancel').textContent = 'Abbrechen'; syncServerFields(); $('partyCodeIn').focus();
   }
-  $('btnJoinT').onclick = () => { Audio.init(); openJoin(); };
+  $('btnJoinT').onclick = () => { show('partyPop', false); Audio.init(); openJoin(); };
   function startGuest() {
     if (guest) { const old = guest; guest = null; old.link.close(); }
     const g = guest = { link: new Net.Link(), slot: 0, roster: [], s: 'menu', fight: false, c: [0, 0, 0, 0, 0], prev: [0, 0, 0, 0, 0, 0], last: '', k: 0, pick: -1, wasOpen: false };
@@ -672,8 +676,9 @@
   // Mit einem Schlüssel schaltet man in der Figurenliste einen beliebigen gesperrten Kämpfer frei.
   const PICK_EVERY = 5;
   const charId = i => ALL[i] && ALL[i].id;
-  const isUnlocked = i => i >= CUSTOM_I || !!Profile.p.allChars || (Profile.p.chars || []).includes(charId(i));
-  const lockedIdx = () => ALL.map((c, i) => i).filter(i => !isUnlocked(i));
+  const isUnlocked = i => i >= CUSTOM_I || !!Profile.p.allChars || (ALL[i] && ALL[i].lvl && Progress.level() >= ALL[i].lvl) || (Profile.p.chars || []).includes(charId(i));
+  const lvlLocked = i => !isUnlocked(i) && ALL[i] && ALL[i].lvl;
+  const lockedIdx = () => ALL.map((c, i) => i).filter(i => !isUnlocked(i) && !lvlLocked(i));
   const nextPickLvl = () => ((Profile.p.charPicks | 0) + 1) * PICK_EVERY;
   // Gesperrte Kämpfer darf nur der eigene Spieler nicht nehmen; CPU-Gegner und Online-Freunde schon
   const mayUse = (sl, i) => sl.type !== 'human' || sl.ctrl === 'net' || isUnlocked(i);
@@ -758,13 +763,14 @@
       if (slots[activeSlot].char === i && slots[activeSlot].type !== 'off') card.classList.add('sel');
       const c = document.createElement('canvas'); c.width = 120; c.height = 120; drawPortrait(c, skinOf(i), 3.4);
       const b = document.createElement('b'); b.textContent = isCustom ? custom.name : def.name;
-      const s = document.createElement('small'); s.textContent = isCustom ? 'Skin laden' : locked ? ((Profile.p.skinKeys | 0) > 0 ? '🔑 Freischalten' : '🔒 Gesperrt') : def.tag;
+      const s = document.createElement('small'); s.textContent = isCustom ? 'Skin laden' : locked ? (def.lvl ? '🔒 ab Level ' + def.lvl : (Profile.p.skinKeys | 0) > 0 ? '🔑 Freischalten' : '🔒 Gesperrt') : def.tag;
       const who = document.createElement('div'); who.className = 'who';
       slots.forEach((sl, si) => { if (sl.type !== 'off' && sl.char === i) { const t = document.createElement('i'); t.style.background = SLOT_COLORS[si]; t.textContent = sl.type === 'cpu' ? 'C' + (si + 1) : 'P' + (si + 1); who.appendChild(t); } });
       card.append(c, b, s, who);
       const pick = () => {
         if (isCustom) { openCustom(); return; }
         const sl = slots[activeSlot]; if (sl.type === 'off') sl.type = 'cpu';
+        if (!mayUse(sl, i) && def.lvl) { Audio.play('back'); toast(def.name + ' bekommst du automatisch ab Level ' + def.lvl + '. Als CPU-Gegner geht ' + def.name + ' schon jetzt.'); return; }
         if (!mayUse(sl, i)) { openUnlock(i); return; }
         sl.char = i; Audio.play('select'); renderRoster(); renderSlots();
       };
@@ -853,14 +859,50 @@
   }
 
   // Eigener Skin
+  // ---------- Meine Skins (gespeicherte eigene Skins, wie eine Skin-Bibliothek) ----------
+  const MAX_SKINS = 12;
+  let pendingSkin = null; const skCache = new WeakMap();
+  const mySkins = () => (Array.isArray(Profile.p.mySkins) ? Profile.p.mySkins : (Profile.p.mySkins = []));
+  function skinData(sk) { try { return sk.img.toDataURL('image/png'); } catch (e) { return ''; } }
+  function skinFromData(d) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(Skins.makeSkin(im)); im.onerror = rej; im.src = d; }); }
+  function renderMySkins() {
+    const box = $('mySkins'), list = mySkins(); box.textContent = '';
+    $('mySkinsN').textContent = list.length + ' / ' + MAX_SKINS;
+    if (!list.length) { const e = document.createElement('p'); e.className = 'empty'; e.textContent = 'Noch keine gespeicherten Skins. Lade einen Skin und drück „Speichern“.'; box.appendChild(e); return; }
+    list.forEach((m, k) => {
+      const d = document.createElement('div'); d.className = 'ms' + (custom.saved === k ? ' on' : '');
+      const c = document.createElement('canvas'); c.width = c.height = 80; c.title = 'Auswählen';
+      skinFromData(m.d).then(sk => { skCache.set(m, sk); drawPortrait(c, sk, 2.4); });
+      const b = document.createElement('b'); b.textContent = m.n;
+      const row = document.createElement('div');
+      const bUse = document.createElement('button'); bUse.textContent = 'Nehmen';
+      const bRen = document.createElement('button'); bRen.textContent = 'Name';
+      const bDel = document.createElement('button'); bDel.textContent = '✕'; bDel.title = 'Löschen';
+      const use = () => { const sk = skCache.get(m); if (!sk) return; custom.skin = sk; custom.name = m.n; custom.saved = k; $('customName').value = m.n; if (m.kit != null) $('customKit').value = m.kit; $('skinStatus').textContent = m.n + ' ausgewählt.'; Audio.play('select'); renderMySkins(); };
+      c.onclick = use; bUse.onclick = use;
+      bRen.onclick = () => { const n = prompt('Neuer Name für den Skin:', m.n); if (n && n.trim()) { m.n = n.trim().slice(0, 16); Profile.save(); renderMySkins(); } };
+      bDel.onclick = () => { if (bDel.dataset.arm !== '1') { bDel.dataset.arm = '1'; bDel.textContent = 'Sicher?'; return; } list.splice(k, 1); if (custom.saved === k) custom.saved = null; Profile.save(); renderMySkins(); };
+      row.append(bUse, bRen, bDel); d.append(c, b, row); box.appendChild(d);
+    });
+  }
+  $('btnSkinSave').onclick = () => {
+    if (!pendingSkin) return; const list = mySkins();
+    if (list.length >= MAX_SKINS) { $('skinStatus').textContent = 'Deine Bibliothek ist voll (' + MAX_SKINS + '). Lösch erst einen Skin.'; return; }
+    const d = skinData(pendingSkin.sk); if (!d) { $('skinStatus').textContent = 'Diesen Skin kann ich leider nicht speichern.'; return; }
+    list.push({ n: (($('customName').value.trim() !== 'Eigener Skin' && $('customName').value.trim()) || pendingSkin.label || 'Skin').slice(0, 16), d, kit: +$('customKit').value });
+    custom.saved = list.length - 1; Profile.save(); pendingSkin = null; $('skinSaveRow').hidden = true; $('skinStatus').textContent = 'Gespeichert in „Meine Skins“.'; Audio.play('hype'); renderMySkins();
+  };
+  $('btnSkinNoSave').onclick = () => { pendingSkin = null; $('skinSaveRow').hidden = true; $('skinStatus').textContent = 'Nicht gespeichert. Du kannst ihn trotzdem für diesen Kampf nehmen.'; };
   function openCustom() {
-    show('custom', true); $('skinStatus').textContent = '';
+    show('custom', true); $('skinStatus').textContent = ''; $('skinSaveRow').hidden = true; renderMySkins();
     opt($('customKit'), ALL.map((r, i) => [i, r.name]), custom.kit);
     $('customName').value = custom.name;
   }
   function applyCustom(skin, label) {
-    custom.skin = skin; $('skinStatus').textContent = 'Skin geladen' + (label ? ': ' + label : '') + (skin.slim ? ' (schmale Arme)' : '') + '.';
+    custom.skin = skin; custom.saved = null; pendingSkin = { sk: skin, label }; $('skinSaveRow').hidden = false; renderMySkins();
+    $('skinStatus').textContent = 'Skin geladen' + (label ? ': ' + label : '') + (skin.slim ? ' (schmale Arme)' : '') + '.';
     if (custom.name === 'Eigener Skin' && label) { custom.name = label.slice(0, 16); $('customName').value = custom.name; }
+    $('skinStatus').textContent += ' Willst du ihn in „Meine Skins“ speichern?';
     Audio.play('select');
   }
   $('skinFile').addEventListener('change', e => {
@@ -894,6 +936,7 @@
       if (cos) { f.hat = cos.hat ? Profile.hatFn(cos.hat) : null; f.trail = cos.trail || ''; }
       if (sl.owner) f.setGear(Profile.gear(Profile.p.eq));
       else if (sl.ctrl === 'net' && links[sl.si] && links[sl.si].me) f.setGear(Profile.gear(links[sl.si].me)); // Kräfte des Freundes
+      if (sl.owner && training && Profile.p.admin && Profile.p.adminGod) f.godMode = true;
       f.pname = sl.owner ? myName() : sl.ctrl === 'net' && links[sl.si] && links[sl.si].me ? links[sl.si].me.name : '';
       f.net = sl.ctrl === 'net'; f.owner = !!sl.owner; f.si = sl.si;
       f.plvl = sl.owner ? Progress.level() : f.net && links[sl.si] && links[sl.si].me ? links[sl.si].me.lvl : 0;
@@ -955,6 +998,22 @@
     if (settings.map === 'random') { Audio.stopMusic(); startRoulette(mapId, () => launchBattle(list, mapId)); }
     else launchBattle(list, mapId);
   }
+  // Ranked: du gegen eine CPU, die mit deinem Rang stärker wird
+  function startRanked() {
+    if (scene === 'roulette') return;
+    Audio.init(); fixSlots();
+    const rk = Progress.ranked(), lvl = [5, 6, 7, 7, 8, 8, 9, 9][rk.t];
+    const own = ownerSlot(), me = own >= 0 ? slots[own] : { char: ALL.findIndex((c, i) => isUnlocked(i)), ctrl: isTouch ? 'touch' : 'kb1' };
+    let foe = (Math.random() * ALL.length) | 0; if (foe === me.char) foe = (foe + 1) % ALL.length;
+    const list = [
+      { si: 0, owner: true, type: 'human', ctrl: me.ctrl === 'net' ? 'kb1' : me.ctrl, char: me.char, lvl: 0 },
+      { si: 1, owner: false, type: 'cpu', ctrl: '', char: foe, lvl }
+    ];
+    list.ranked = true;
+    const mapId = World.MAPS[(Math.random() * World.MAPS.length) | 0].id;
+    toast('Ranked: ' + rk.full + ' gegen CPU Stufe ' + lvl + ' · 3 Leben');
+    launchBattle(list, mapId);
+  }
   // Training: du gegen einen Dummy, der nur rumsteht – mit Schadenszahlen und Combo-Zähler
   function startTraining() {
     if (scene === 'roulette') return;
@@ -971,9 +1030,9 @@
   }
   function launchBattle(list, mapId, isTraining) {
     World.setMap(mapId);
-    lastSlots = list; training = !!isTraining;
-    timed = !training && settings.time > 0; timeLeft = settings.time * 60;
-    makeFighters(list, timed || training ? 99 : settings.stocks);
+    lastSlots = list; training = !!isTraining; rankedMatch = !!(list.ranked);
+    timed = !training && !rankedMatch && settings.time > 0; timeLeft = settings.time * 60;
+    makeFighters(list, rankedMatch ? 3 : timed || training ? 99 : settings.stocks);
     if (training) G.fighters.forEach(f => { f.cd.ul = 0; });
     $('btnTrainReset').hidden = !training;
     scene = 'battle'; paused = false; countdown = training ? 0 : 200; endT = 0; winner = null;
@@ -1042,6 +1101,12 @@
       const c = document.createElement('span'); const ic = document.createElement('i'); ic.className = 'coin'; c.append(ic, ' +' + r.coins + ' Münzen'); box.appendChild(c);
       add('+' + r.xp + ' XP');
       add(r.rp ? '+' + r.rp + ' Ranglistenpunkte' : 'Keine Ranglistenpunkte (zu leichte Gegner?)');
+      if (rankedMatch) {
+        const q = Progress.rkGame(i === 0, f.kos, f.sd);
+        add('Ranked: ' + (q.d >= 0 ? '+' : '') + q.d + ' Punkte · ' + q.after.full + (q.after.d >= 0 ? ' (' + q.after.into + '/100)' : ''), q.d >= 0 ? 'up' : '');
+        if (q.up || q.down) setTimeout(() => showRankChange(q), 900);
+        if (Friends && Friends.clubUpdate) Friends.clubUpdate();
+      }
       if (r.tierUp) add('Battle Pass Stufe ' + r.tierUp + '!', 'up');
       if (r.items.length) add('Neu: ' + r.items.join(', '), 'up');
       (r.notes || []).forEach(t => add(t, 'up'));
@@ -1064,10 +1129,11 @@
   const openHelp = () => { show('help', true); $('btnHelpOk').focus(); };
   $('btnHelp').onclick = openHelp; $('btnHelp2').onclick = openHelp; $('btnHelp3').onclick = openHelp;
   $('btnHelpOk').onclick = () => show('help', false);
+  $('btnTutAgain').onclick = () => openTut();
   $('btnResume').onclick = togglePause;
   $('btnRestart').onclick = () => { show('pause', false); if (training) startTraining(); else startBattle(); };
   $('btnQuit').onclick = () => { show('pause', false); Audio.music('menu'); menuMusic = true; goSelect(); };
-  $('btnRematch').onclick = startBattle;
+  $('btnRematch').onclick = () => { if (rankedMatch) startRanked(); else startBattle(); };
   $('btnToSelect').onclick = () => { Audio.music('menu'); menuMusic = true; goSelect(); };
   $('pauseBtn').onclick = () => { if (scene === 'remote') leaveRemote('Du hast das Spiel verlassen.'); else togglePause(); };
   $('btnMusic').onclick = () => { Audio.init(); Audio.setMusic(!Audio.musicOn); Profile.p.prefs.music = Audio.musicOn; Profile.save(); syncSound(); if (Audio.musicOn) { Audio.music('menu'); menuMusic = true; } };
@@ -1222,13 +1288,89 @@
       if (b.dataset.arm !== '1') { b.dataset.arm = '1'; b.textContent = 'Kaufen? (' + pr + ')'; setTimeout(() => { if (b.isConnected && !Profile.owns(it.id)) { b.dataset.arm = ''; renderShop(); } }, 3000); return; }
       const err = Profile.buy(it.id);
       if (err) { toast(err + (err.startsWith('Nicht genug') ? ' Münzen bekommst du durch Kämpfe und Aufgaben.' : '')); Audio.play('back'); }
-      else { Audio.play('hype'); toast(it.name + ' ist jetzt in deinem Inventar.' + (Profile.POWER_KINDS.includes(it.kind) ? ' Ausrüsten im Inventar.' : '')); }
+      else showReveal(it, 'Gekauft!');
       updateWallet(); renderShop();
     };
     return b;
   }
+  // Kauf-Animation: Kiste geht auf, Licht in der Seltenheitsfarbe, Gegenstand dreht sich herein
+  function showReveal(it, head, sub) {
+    const col = Profile.RARITY[it.r][1], box = $('revealStage'); box.textContent = ''; box.style.setProperty('--rc', col);
+    $('revealH').textContent = head || 'Gekauft!';
+    $('revealSub').textContent = sub || (Profile.RARITY[it.r][0] + ' · ' + Profile.KIND_NAME[it.kind] + (Profile.POWER_KINDS.includes(it.kind) ? ' – ausrüsten im Inventar' : ''));
+    const rays = document.createElement('div'); rays.className = 'rays';
+    const chest = document.createElement('div'); chest.className = 'chest'; chest.innerHTML = '<i class="lid"></i><i class="body"></i>';
+    const card = itemCard(it, 150); card.classList.add('revcard');
+    box.append(rays, chest, card); $('reveal').classList.remove('open'); show('reveal', true);
+    Audio.play('select'); setTimeout(() => { $('reveal').classList.add('open'); Audio.play('hype'); }, 650);
+    $('btnRevealOk').focus();
+  }
+  $('btnRevealOk').onclick = () => { show('reveal', false); Audio.play('select'); };
+  // Ranked-Abzeichen (eigenes Design: Sechseck in der Rangfarbe mit Division)
+  function rkEmblem(r, cls) { const e = document.createElement('span'); e.className = 'rkemb ' + (cls || ''); e.style.setProperty('--c', r.col); e.textContent = r.d >= 0 ? ['I', 'II', 'III'][r.d] : '★'; e.title = r.full; return e; }
+  // ---------- Club ----------
+  function renderClub() {
+    const box = $('clubBox'); if (!box || $('ranks').hidden) return; box.textContent = '';
+    const p = Profile.p, h = document.createElement('h3'); h.style.margin = '0'; box.appendChild(h);
+    const msg = document.createElement('p'); msg.className = 'status';
+    if (!Friends || !Friends.supported) { h.textContent = 'Club'; msg.textContent = 'Clubs gehen in diesem Browser nicht.'; box.appendChild(msg); return; }
+    if (!p.club) {
+      h.textContent = 'Club gründen';
+      const row = document.createElement('div'); row.className = 'row left';
+      const nm = document.createElement('input'); nm.placeholder = 'Clubname'; nm.maxLength = 20;
+      const tg = document.createElement('input'); tg.placeholder = 'Kürzel (2–4)'; tg.maxLength = 4; tg.style.width = '110px'; tg.style.textTransform = 'uppercase';
+      [nm, tg].forEach(i => i.addEventListener('keydown', e => e.stopPropagation()));
+      const b = document.createElement('button'); b.className = 'primary'; b.textContent = 'Gründen';
+      b.onclick = async () => { const err = await Friends.clubCreate(nm.value, tg.value); if (err) { msg.textContent = err; return; } Audio.play('hype'); updateWallet(); renderClub(); toast('Club gegründet! Lade jetzt deine Freunde ein.'); };
+      row.append(nm, tg, b);
+      const n = document.createElement('p'); n.className = 'note left'; n.textContent = 'Mit einem Club spielt ihr zusammen: bis zu ' + Friends.CLUB_MAX + ' Freunde, das Kürzel steht neben eurem Namen, und die Rangpunkte aller Mitglieder werden zusammengezählt. Einladungen von Freunden kommen oben bei „Freunde“ an.';
+      box.append(row, msg, n); return;
+    }
+    const c = p.club, own = c.own === p.id, ms = Friends.clubMembers();
+    const sum = ms.reduce((a, m) => a + m.rp, 0);
+    h.innerHTML = ''; const t = document.createElement('span'); t.className = 'ctag'; t.textContent = '[' + c.t + '] '; h.append(t, c.n + ' · ' + ms.length + '/' + Friends.CLUB_MAX + ' Mitglieder · ' + sum.toLocaleString('de-DE') + ' Punkte');
+    const tb = document.createElement('table');
+    if (!ms.length) { const n = document.createElement('p'); n.className = 'note left'; n.textContent = 'Verbinde … (die Mitglieder erscheinen, sobald sie einmal online waren).'; box.appendChild(n); }
+    ms.forEach((m, k) => {
+      const tr = document.createElement('tr'), r = Progress.rkInfo(m.rp);
+      const a = document.createElement('td'); a.textContent = (k + 1) + '.';
+      const b = document.createElement('td'); b.append(rkEmblem(r), ' ' + m.n + (m.id === c.own ? ' 👑' : '') + (m.id === p.id ? ' (du)' : ''));
+      const d = document.createElement('td'); d.textContent = r.full + ' · ' + m.rp + ' P.';
+      const e = document.createElement('td');
+      if (own && m.id !== p.id) { const kb = document.createElement('button'); kb.textContent = 'Entfernen'; kb.onclick = () => { if (kb.dataset.arm !== '1') { kb.dataset.arm = '1'; kb.textContent = 'Sicher?'; return; } Friends.clubKick(m.id); renderClub(); }; e.appendChild(kb); }
+      tr.append(a, b, d, e); tb.appendChild(tr);
+    });
+    box.appendChild(tb);
+    const inv = document.createElement('div'); inv.className = 'row left';
+    const fr = Friends.list().filter(f => !ms.some(m => m.id === f.id));
+    if (fr.length && ms.length < Friends.CLUB_MAX) { const l = document.createElement('span'); l.textContent = 'Einladen:'; inv.appendChild(l); fr.slice(0, 8).forEach(f => { const b = document.createElement('button'); b.textContent = f.n + (f.on ? ' ●' : ''); b.onclick = async () => { if (await Friends.clubInvite(f.id)) { b.disabled = true; b.textContent = f.n + ' eingeladen'; } }; inv.appendChild(b); }); }
+    const lv = document.createElement('button'); lv.textContent = own ? 'Club verlassen (du bist Gründer)' : 'Club verlassen';
+    lv.onclick = async () => { if (lv.dataset.arm !== '1') { lv.dataset.arm = '1'; lv.textContent = 'Wirklich verlassen?'; return; } await Friends.clubLeave(); updateWallet(); renderClub(); };
+    inv.appendChild(lv); box.append(inv, msg);
+  }
+  function renderRkPanel() {
+    const r = Progress.ranked(), p = Profile.p, box = $('rkPanel'); box.textContent = ''; box.style.setProperty('--c', r.col);
+    const info = document.createElement('div'); info.style.flex = '1';
+    const h = document.createElement('b'); h.textContent = 'Ranked · ' + r.full; h.style.color = r.col; h.style.fontSize = '18px';
+    const se = document.createElement('div'); se.className = 'note left'; se.textContent = Progress.seasonName(Progress.seasonId()) + ' · ' + (p.rk.games | 0) + ' Spiele, ' + (p.rk.wins | 0) + ' Siege · Bester Rang: ' + Progress.rkInfo(p.rk.best).full;
+    const bar = document.createElement('div'); bar.className = 'bar'; const fill = document.createElement('i'); fill.style.width = Math.round(r.pct * 100) + '%'; bar.appendChild(fill);
+    const nx = document.createElement('small'); nx.textContent = r.nextName ? r.into + ' / 100 – noch ' + r.need + ' Punkte bis ' + r.nextName : 'Höchster Rang erreicht! ' + r.into + ' Punkte über Legende.';
+    const tip = document.createElement('small'); tip.className = 'note left'; tip.style.display = 'block'; tip.textContent = 'Sieg: +24 bis +40 Punkte · Niederlage: Abzug (in hohen Rängen mehr). Am Monatsende gibt es Münzen für deinen besten Rang, dann startet eine neue Saison.';
+    info.append(h, se, bar, nx, tip);
+    const go = document.createElement('button'); go.className = 'primary'; go.textContent = 'Ranked spielen'; go.onclick = () => startRanked();
+    box.append(rkEmblem(r, 'big'), info, go);
+  }
+  function showRankChange(q) {
+    const r = q.after; $('rkH').textContent = q.up ? 'Aufstieg!' : 'Abstieg';
+    const st = $('rkStage'); st.textContent = ''; st.className = 'rkstage ' + (q.up ? 'up' : 'down');
+    st.append(rkEmblem(q.before, 'big old'), rkEmblem(r, 'big new'));
+    $('rkTxt').textContent = q.up ? 'Du bist jetzt ' + r.full + '!' : 'Du bist auf ' + r.full + ' gefallen. Hol dir den Rang zurück!';
+    show('rkup', true); Audio.play(q.up ? 'hype' : 'back'); $('btnRkOk').focus();
+  }
+  $('btnRkOk').onclick = () => show('rkup', false);
+  $('btnRanked').onclick = () => startRanked();
   // Angezeigter Name (mit ADMIN-Abzeichen)
-  function badges() { const p = Profile.p; return (p.admin ? ['ADMIN'] : []).concat(Array.isArray(p.titles) ? p.titles : []); }
+  function badges() { const p = Profile.p; return (p.admin ? ['ADMIN'] : []).concat(Array.isArray(p.titles) ? p.titles : [], p.club && p.club.t ? [p.club.t] : []); }
   function myName() { return Profile.p.name + badges().map(t => ' [' + t + ']').join(''); }
   // Geheim-Codes (ganz unten im Shop)
   async function useCode() {
@@ -1248,12 +1390,22 @@
   function openAdmin() {
     if (!Profile.p.admin) return;
     const p = Profile.p, li = Progress.levelInfo(p.xp);
-    $('admLvl').value = li.lvl; $('admUlt').checked = !!p.adminUltra;
-    opt($('admRank'), Progress.RANKS.map((r, i) => [i, r[0]]), Progress.rank().i);
-    $('admSt').textContent = 'Münzen: ' + p.coins.toLocaleString('de-DE') + ' · Level ' + li.lvl + ' · Rang ' + Progress.rank().name;
+    $('admLvl').value = li.lvl; $('admUlt').checked = !!p.adminUltra; $('admGod').checked = !!p.adminGod;
+    $('admCoin').value = p.coins; $('admKey').value = p.skinKeys | 0; $('admRp').value = p.stats.rp | 0;
+    { const L = []; Progress.RK_TIERS.forEach((t, ti) => { if (ti < Progress.RK_TIERS.length - 1) ['I', 'II', 'III'].forEach((d, di) => L.push([(ti * 3 + di) * 100, t[0] + ' ' + d])); else L.push([ti * 300, t[0]]); }); opt($('admRank'), L, Progress.ranked().key * 100); }
+    $('admSt').textContent = 'Münzen: ' + p.coins.toLocaleString('de-DE') + ' · Level ' + li.lvl + ' · Rang ' + Progress.ranked().full;
     show('admin', true);
   }
   function admDone(msg) { Profile.save(); updateWallet(); $('admSt').textContent = msg; Audio.play('select'); if (!$('shop').hidden) renderShop(); }
+  const admNum = id => Math.max(0, Math.min(1e9, Math.round(+String($(id).value).replace(/[^0-9]/g, '')) || 0));
+  $('admCm10').onclick = () => { Profile.p.coins = Math.max(0, Profile.p.coins - 10000); admDone('-10.000 Münzen'); };
+  $('admCm100').onclick = () => { Profile.p.coins = Math.max(0, Profile.p.coins - 100000); admDone('-100.000 Münzen'); };
+  $('admCoinSet').onclick = () => { Profile.p.coins = admNum('admCoin'); admDone('Münzen sind jetzt ' + Profile.p.coins.toLocaleString('de-DE')); };
+  $('admKeySet').onclick = () => { Profile.p.skinKeys = Math.min(999, admNum('admKey')); admDone('Schlüssel sind jetzt ' + Profile.p.skinKeys); };
+  $('admRpSet').onclick = () => { Profile.p.stats.rp = admNum('admRp'); admDone('Rangpunkte sind jetzt ' + Profile.p.stats.rp.toLocaleString('de-DE')); };
+  $('admLock').onclick = () => { const p = Profile.p; p.allChars = false; p.chars = p.chars.slice(0, 1); fixSlots(); admDone('Kämpfer wieder gesperrt (bis auf deinen ersten)'); };
+  $('admItemsOff').onclick = () => { const p = Profile.p; p.owned = p.owned.filter(id => { const it = Profile.item(id); return it && it.src === 'free'; }); Object.keys(p.eq).forEach(k => { if (p.eq[k] && !p.owned.includes(p.eq[k])) p.eq[k] = ''; }); admDone('Gekaufte Sachen wieder weggenommen'); };
+  $('admGod').onchange = () => { Profile.p.adminGod = $('admGod').checked; admDone($('admGod').checked ? 'Im Training bist du jetzt unverwundbar' : 'Training wieder normal'); };
   $('admC10').onclick = () => { Profile.p.coins += 10000; admDone('+10.000 Münzen'); };
   $('admC100').onclick = () => { Profile.p.coins += 100000; admDone('+100.000 Münzen'); };
   $('admChars').onclick = () => { Profile.p.allChars = true; admDone('Alle Kämpfer freigeschaltet'); };
@@ -1262,7 +1414,7 @@
     const p = Profile.p, L = Math.max(1, Math.min(200, +$('admLvl').value | 0)); let xp = 0; for (let k = 1; k < L; k++) xp += Progress.levelInfo(0).need + 100 * (k - 1);
     p.xp = xp; p.lvlGot = L; Profile.claimPass(); admDone('Level ist jetzt ' + L);
   };
-  $('admRankSet').onclick = () => { const i = +$('admRank').value; Profile.p.stats.rp = Progress.RANKS[i][1]; admDone('Rang ist jetzt ' + Progress.RANKS[i][0]); };
+  $('admRankSet').onclick = () => { Progress.ranked(); Profile.p.rk.rp = +$('admRank').value; Profile.p.rk.best = Math.max(Profile.p.rk.best | 0, Profile.p.rk.rp); admDone('Ranked-Rang ist jetzt ' + Progress.ranked().full); };
   $('admMiss').onclick = () => { const p = Profile.p, m = Progress.missions(); m.daily.forEach(k => { p.miss.dp[k.stat] = Math.max(p.miss.dp[k.stat] | 0, k.goal); }); m.weekly.forEach(k => { p.miss.wp[k.stat] = Math.max(p.miss.wp[k.stat] | 0, k.goal); }); admDone('Alle Aufgaben fertig – jetzt unter „Aufgaben“ abholen'); };
   $('admUlt').onchange = () => { Profile.p.adminUltra = $('admUlt').checked; admDone($('admUlt').checked ? 'Ultra ist im Kampf immer sofort bereit' : 'Ultra wieder normal'); };
   
@@ -1397,7 +1549,13 @@
     Audio.play('hype'); updateWallet(); renderPass();
     if (Array.isArray(r) && r.length) toast('Freigeschaltet: ' + r.join(', '));
   };
-  $('btnPass').onclick = openPass;
+  // Seitenleiste im Shop / Battle Pass und Tabs Ranglisten / Erfolge
+  document.querySelectorAll('.sidenav button, .bigtabs button').forEach(b => b.addEventListener('click', () => {
+    const go = b.dataset.go, cur = PAGES.find(isOpen);
+    if (go !== cur) ({ shop: openShop, pass: openPass, ranks: openRanks, achv: openAch })[go]();
+    if (b.dataset.to) setTimeout(() => $(b.dataset.to).scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+    else document.getElementById(go).scrollTop = 0;
+  }));
   $('btnPassBack').onclick = () => { Audio.play('back'); goTitle(); };
 
   // ---------- Ranglisten ----------
@@ -1405,9 +1563,10 @@
   tabs('rankTabs', 'scope', s => { rankScope = s; loadRanks(); });
   function openRanks() { goPage('ranks'); $('rankLand').textContent = Profile.countryName(Profile.p.country); loadRanks(); }
   async function loadRanks() {
+    renderRkPanel(); renderClub();
     const body = $('rankBody'), info = $('rankInfo'), me = $('rankMe'); body.textContent = ''; me.textContent = '';
     const p = Profile.p, scope = rankScope === 'land' ? p.country : rankScope;
-    const mine = document.createElement('span'); const b = document.createElement('b'); b.textContent = p.stats.rp; const myRk = Progress.rank(), rb = document.createElement('b'); rb.textContent = myRk.name; rb.style.color = myRk.col; mine.append('Dein Rang: ', rb, ' · Deine Punkte: ', b); me.appendChild(mine);
+    const mine = document.createElement('span'); const b = document.createElement('b'); b.textContent = p.stats.rp; const myRk = Progress.rank(), rb = document.createElement('b'); rb.textContent = myRk.name; rb.style.color = myRk.col; mine.append('Deine Ranglistenpunkte: ', b); me.appendChild(mine);
     const base = Net && Net.server();
     if (!base) { info.textContent = 'Für Ranglisten braucht das Spiel den Party-Server im Internet (siehe Anleitung). Deine Punkte werden trotzdem gezählt.'; return; }
     info.textContent = 'Lade …';
@@ -1447,8 +1606,9 @@
       mkBtn(row, 'Annehmen', () => { Friends.accept(r.id, r.n); Audio.play('select'); toast('Du bist jetzt mit ' + r.n + ' befreundet.'); }, 'primary');
       mkBtn(row, 'Ablehnen', () => { Friends.decline(r.id); Audio.play('back'); });
     }));
-    Friends.notes.filter(x => x.type !== 'req').slice(-3).forEach(x => {
-      if (x.type === 'inv') card(x.n + ' lädt dich in die Party ein!', row => { mkBtn(row, 'Beitreten', () => { Friends.dismiss(x); joinByCode(x.code); }, 'primary'); mkBtn(row, 'Nein', () => Friends.dismiss(x)); });
+    Friends.notes.filter(x => x.type !== 'req' && x.type !== 'gift').slice(-3).forEach(x => {
+      if (x.type === 'club') card(x.n + ' lädt dich in den Club [' + x.ct + '] ' + x.cn + ' ein!', row => { mkBtn(row, 'Beitreten', async () => { const err = await Friends.clubJoin(x); toast(err || 'Du bist jetzt im Club ' + x.cn + '!'); updateWallet(); }, 'primary'); mkBtn(row, 'Nein', () => Friends.dismiss(x)); });
+      else if (x.type === 'inv') card(x.n + ' lädt dich in die Party ein!', row => { mkBtn(row, 'Beitreten', () => { Friends.dismiss(x); joinByCode(x.code); }, 'primary'); mkBtn(row, 'Nein', () => Friends.dismiss(x)); });
       else card(x.text, row => mkBtn(row, 'OK', () => Friends.dismiss(x)));
     });
     const prim = box.querySelectorAll('button.primary'); prim.forEach(b => { b.style.fontSize = '12px'; b.style.padding = '8px 12px'; });
@@ -1482,6 +1642,26 @@
     const b = document.createElement('b'); b.textContent = name; const s = document.createElement('small'); s.textContent = sub;
     d.append(b, s); acts.forEach(([t, fn, cls]) => mkBtn(d, t, fn, cls)); box.appendChild(d);
   }
+  // Geschenk-Dialog
+  const giftQ = [];
+  let giftTo = null;
+  function openGift(f) {
+    giftTo = f; $('giftH').textContent = 'Geschenk für ' + f.n; $('giftMsg').textContent = 'Du bezahlst mit deinen Münzen. Höchstens ' + Friends.GIFT_DAY + ' Geschenke am Tag.';
+    const box = $('giftItems'); box.textContent = '';
+    Profile.ITEMS.filter(it => it.src === 'shop').forEach(it => {
+      const card = itemCard(it, 110), b = document.createElement('button'), pr = Profile.price(it);
+      const ic = document.createElement('i'); ic.className = 'coin'; b.append(ic, ' ' + pr.toLocaleString('de-DE'));
+      b.onclick = async () => {
+        if (b.dataset.arm !== '1') { box.querySelectorAll('button').forEach(x => { if (x !== b && x.dataset.arm === '1') { x.dataset.arm = ''; x.textContent = ''; const i2 = document.createElement('i'); i2.className = 'coin'; x.append(i2, ' ' + x.dataset.pr); } }); b.dataset.arm = '1'; b.dataset.pr = pr.toLocaleString('de-DE'); b.textContent = 'Schenken? (' + pr + ')'; return; }
+        b.disabled = true; const err = await Friends.gift(giftTo.id, it.id); b.disabled = false;
+        if (err) { $('giftMsg').textContent = err; Audio.play('back'); return; }
+        updateWallet(); show('gift', false); toast(it.name + ' ist unterwegs zu ' + giftTo.n + '! Kommt an, sobald ' + giftTo.n + ' online ist.'); Audio.play('hype');
+      };
+      card.appendChild(b); box.appendChild(card);
+    });
+    show('gift', true); Audio.play('select');
+  }
+  $('btnGiftX').onclick = () => { show('gift', false); Audio.play('back'); };
   function renderFriends() {
     if (!Friends || $('friends').hidden) return;
     const p = Profile.p; $('frMe').textContent = myName();
@@ -1494,14 +1674,19 @@
     const fl = $('frList'), all = Friends.list(); fl.textContent = '';
     all.forEach(f => frRow(fl, f.n, f.on ? 'online' : 'offline', f.on, [
       ...(f.on ? [['In Party einladen', () => inviteFriend(f)]] : []),
+      ['🎁 Schenken', () => openGift(f)],
       ['Entfernen', e => { const b = e.target; if (b.dataset.arm !== '1') { b.dataset.arm = '1'; b.textContent = 'Wirklich?'; setTimeout(() => { if (b.isConnected) { b.dataset.arm = ''; b.textContent = 'Entfernen'; } }, 3000); return; } Friends.remove(f.id); }]
     ]));
     if (!all.length) { const n = document.createElement('p'); n.className = 'note left'; n.textContent = 'Noch keine Freunde. Gib oben den Spielernamen eines Freundes ein.'; fl.appendChild(n); }
     $('frCount').textContent = all.length ? '(' + all.filter(f => f.on).length + ' von ' + all.length + ' online)' : '';
   }
   if (Friends) {
-    Friends.onchange(() => { renderFbox(); renderFriends(); if (scene === 'select' && party) renderPartyFriends(); });
-    Friends.onnote = x => { if (scene !== 'battle' && scene !== 'remote') Audio.play(x.type === 'inv' ? 'hype' : 'menu'); };
+    Friends.onchange(() => { renderFbox(); renderFriends(); renderClub(); if (scene === 'select' && party) renderPartyFriends(); });
+    Friends.onnote = x => {
+      if (x.type === 'gift') { const it = Profile.item(x.item); updateWallet(); if (it) { if (scene === 'battle' || scene === 'remote') giftQ.push(x); else showReveal(it, 'Geschenk!', 'von ' + x.n + (x.extra ? ' · ' + x.extra : '')); } return; }
+      if (scene !== 'battle' && scene !== 'remote') Audio.play(x.type === 'inv' ? 'hype' : 'menu');
+    };
+    setInterval(() => { if (giftQ.length && scene !== 'battle' && scene !== 'remote' && !isOpen('reveal')) { const x = giftQ.shift(), it = Profile.item(x.item); showReveal(it, 'Geschenk!', 'von ' + x.n + (x.extra ? ' · ' + x.extra : '')); } }, 1500);
     const addFr = async () => {
       const b = $('btnFrAdd'); if (b.disabled) return; b.disabled = true; $('frMsg').textContent = 'Suche …';
       try { $('frMsg').textContent = await Friends.add($('frName').value); $('frName').value = ''; } finally { b.disabled = false; }
@@ -1646,7 +1831,7 @@
       t.append(n, s, bar(a.have, a.goal), r); d.append(md, t); box.appendChild(d);
     });
   }
-  $('btnAch').onclick = openAch;
+
   $('btnAchBack').onclick = () => { Audio.play('back'); goTitle(); };
 
   // ---------- Tutorial (beim ersten Start, später über „Steuerung“) ----------

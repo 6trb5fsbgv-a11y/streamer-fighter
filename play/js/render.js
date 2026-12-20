@@ -27,6 +27,9 @@ window.SF = window.SF || {};
     let p = SF.Fighters.basePose(f);
     if ((f.state === 'attack' || f.state === 'special') && f.move && f.move.anim) p = Object.assign({}, p, f.move.anim(Math.min(1, f.mt / f.move.dur)));
     if (f.state === 'raid') p = SF.Fighters.basePose(Object.assign({}, f, { state: 'taunt' }));
+    // Salto (Doppelsprung) und Drehung beim Zurückfliegen von unten
+    if (f.state === 'air' && f.flipT > 0) { const k = 1 - f.flipT / 26; p = Object.assign({}, p, { na: 1.2, fa: -1.2, nl: 1.1, fl: 0.9, spin: -k * Math.PI * 2 }); }
+    if (f.state === 'respawn' && f.y > -318) { const k = Math.min(1, (f.y + 320) / 960); p = Object.assign({}, p, { na: 2.6, fa: -2.6, nl: 0.2, fl: -0.2, spin: -(f.t * 0.35) * k }); }
     const n = f.dir > 0;
     return { rarm: n ? p.na : p.fa, larm: n ? p.fa : p.na, rleg: n ? p.nl : p.fl, lleg: n ? p.fl : p.nl, lean: p.lean, head: p.head, bob: p.bob, squash: p.squash, spin: p.spin };
   }
@@ -35,7 +38,8 @@ window.SF = window.SF || {};
     if (f.state === 'dead' || f.state === 'out' || f.invisible) return;
     const S = SF.Engine.S_SCALE;
     let x = f.x, y = f.y;
-    if (f.state === 'respawn') { // Respawn-Plattform
+    if (f.state === 'respawn' && f.y > -318) { ctx.globalAlpha = 0.5; ctx.fillStyle = f.color; for (let k = 1; k < 6; k++) ctx.fillRect(x - 6 + k, y + k * 22, 12 - 2 * k, 14); ctx.globalAlpha = 1; } // Flugspur
+    else if (f.state === 'respawn') { // Respawn-Plattform
       ctx.fillStyle = f.color; ctx.globalAlpha = 0.85; ctx.fillRect(x - 46, y, 92, 12); ctx.globalAlpha = 0.35; ctx.fillRect(x - 54, y + 12, 108, 6); ctx.globalAlpha = 1;
     }
     if (f.state === 'ledge') { /* Hände an der Kante */ }

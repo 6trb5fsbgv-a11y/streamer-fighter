@@ -14,6 +14,17 @@ window.SF = window.SF || {};
     { h: '6b53ddae005d311ef3d9c109b3189c225287a8092418fa202ae21421a64ab164', coins: 1000, until: '', note: '1.000 Münzen' },
     { h: 'f2b95ba945aa85c0a434e084bfec73cfbbff3e52c6030cc718ff2dc0ce297c37', coins: 2500, until: '', note: '2.500 Münzen' },
     { h: 'e7bbca69346b7db011746ec876ade961e9ef46c316cbbe08d318c809faa594bc', coins: 5000, until: '', note: '5.000 Münzen' },
+    // TikTok-Codes (Dez. 2026)
+    { h: '8639fcf7a5f107e2b719febf420748d2c5a9b40fb3e89bd239959c4eac665ae0', coins: 25, until: '', note: 'TikTok, 25 Münzen' },
+    { h: 'da342fbc7115c6575f0faf4ff023e39bcad43ccb31beaa0e65975e9b224ba254', coins: 75, until: '', note: 'TikTok, 75 Münzen' },
+    { h: 'cf067faed795c9c5ffc685070ab3e4fff8a97514102a1f8afd1a363685f4e2c0', coins: 150, until: '', note: 'TikTok, 150 Münzen' },
+    { h: '23de861e3cd07241be59c5868af96c28fd9389b09c8a3a876ce112db845731bf', coins: 300, until: '', note: 'TikTok, 300 Münzen' },
+    { h: '4d83a0d0f0c763415c9d2c314e4f97d1416dd79c874522c123001414e0d0fcc9', coins: 400, until: '', note: 'TikTok, 400 Münzen' },
+    { h: 'a0f0616df7c802383e59c7b928d43d764dc45e542583af82610e990f48c1121c', coins: 750, until: '', note: 'TikTok, 750 Münzen' },
+    { h: '20ccf451f83eb297bf3f7dc9d1c7ccfe49dc8dbdfbbf6c18c3f08bff31512fda', coins: 1500, until: '', note: 'TikTok, 1.500 Münzen' },
+    { h: '49eb8c3705bc70c827859a98c29eab4f3db50620dcf1de7e2404a883291a2294', coins: 2000, until: '', note: 'TikTok, 2.000 Münzen' },
+    { h: 'dcbb7657729d0807371c5b554653b1b2e1225a2f9717f8f0badf3420bd227b7a', coins: 3000, until: '', note: 'TikTok, 3.000 Münzen' },
+    { h: '5d0dc94122cdcca5c098db69007d7d1623432803cbc14dc17754860bce45fdf8', coins: 10000, until: '', note: 'TikTok, 10.000 Münzen' },
     // Titel-Codes: geben einen Titel neben dem Namen (bleibt für immer). Zum Abschalten später: off: true setzen.
     { h: '1cad556e48d33df2f10d0d65085bdc0cea13b3ba68a45d7de26a190a8b6a5b58', coins: 0, title: 'OG', until: '', off: false, note: 'OG-Titel' },
     // Admin-Code: macht das Profil für immer zum Admin (pro Profil nur einmal einlösbar, geheim halten!)

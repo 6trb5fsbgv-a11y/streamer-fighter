@@ -37,6 +37,43 @@
   }
   const rank = () => rankOf(P().stats.rp);
 
+  // ---------- Ranked: eigener Modus mit Stufen und Divisionen, Punkte für Siege, Abzug bei Niederlagen, Saisons ----------
+  const RK_TIERS = [['Bronze', '#d08a4a'], ['Silber', '#c8d0dc'], ['Gold', '#ffd23e'], ['Platin', '#6ae8d8'], ['Diamant', '#7ab8ff'], ['Elite', '#c07cff'], ['Champion', '#ff5fb4'], ['Legende', '#ff3b3b']];
+  const DIV = 100, ROMAN = ['I', 'II', 'III'], TOP = (RK_TIERS.length - 1) * 3 * DIV; // ab hier Legende (ohne Divisionen)
+  const seasonId = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+  const seasonName = id => { const [y, m] = String(id).split('-'); return 'Saison ' + ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'][(+m || 1) - 1] + ' ' + y; };
+  function rkInfo(rp) {
+    rp = Math.max(0, rp | 0);
+    if (rp >= TOP) { const t = RK_TIERS.length - 1; return { t, d: -1, name: RK_TIERS[t][0], full: RK_TIERS[t][0], col: RK_TIERS[t][1], rp, pct: 1, key: t * 3, into: rp - TOP, need: 0, nextName: '' }; }
+    const k = Math.floor(rp / DIV), t = Math.floor(k / 3), d = k % 3, into = rp - k * DIV;
+    const nk = k + 1, nextName = nk * DIV >= TOP ? RK_TIERS[RK_TIERS.length - 1][0] : RK_TIERS[Math.floor(nk / 3)][0] + ' ' + ROMAN[nk % 3];
+    return { t, d, name: RK_TIERS[t][0], full: RK_TIERS[t][0] + ' ' + ROMAN[d], col: RK_TIERS[t][1], rp, pct: into / DIV, key: k, into, need: DIV - into, nextName };
+  }
+  // Saison wechseln: Belohnung für den besten Rang, dann halb zurücksetzen
+  function rkSeason() {
+    const p = P(), id = seasonId();
+    if (!p.rk || typeof p.rk !== 'object') p.rk = { s: id, rp: 0, best: 0, games: 0, wins: 0 };
+    if (p.rk.s === id) return null;
+    const best = rkInfo(p.rk.best), coins = 150 * (best.t + 1) + (best.d > 0 ? 50 * best.d : 0), old = p.rk.s, played = p.rk.games | 0;
+    if (played) p.coins += coins;
+    p.rk = { s: id, rp: Math.max(0, Math.floor(p.rk.rp / 2) - 50), best: 0, games: 0, wins: 0 }; p.rk.best = p.rk.rp;
+    Profile.save();
+    const res = played ? { old: seasonName(old), best: best.full, coins } : null;
+    if (res) p.rkSeasonNote = res;
+    return res;
+  }
+  function rkGame(win, kos, sd) {
+    rkSeason(); const p = P(), before = rkInfo(p.rk.rp);
+    let d = win ? 24 + 3 * Math.min(4, kos | 0) - 2 * Math.min(3, sd | 0) : -(4 + 3 * before.t) + Math.min(6, 2 * (kos | 0));
+    if (win && p.rk.wins && p.rk.streak >= 2) d += 5; // Siegesserie
+    if (!win) d = Math.min(-2, d);
+    p.rk.rp = Math.max(0, p.rk.rp + d); p.rk.games++; if (win) { p.rk.wins++; p.rk.streak = (p.rk.streak | 0) + 1; } else p.rk.streak = 0;
+    p.rk.best = Math.max(p.rk.best | 0, p.rk.rp); Profile.save();
+    const after = rkInfo(p.rk.rp);
+    return { d, before, after, up: after.key > before.key, down: after.key < before.key };
+  }
+  const ranked = () => { rkSeason(); return rkInfo(P().rk.rp); };
+
   // ---------- Tagesbonus: 7-Tage-Kalender ----------
   const DAILY = [{ c: 50 }, { c: 75 }, { c: 100 }, { c: 125 }, { c: 150 }, { c: 200 }, { c: 300, pow: 1 }];
   function loginInfo() {
@@ -237,5 +274,5 @@
 
   function msToWeek() { const n = new Date(), d = (n.getDay() + 6) % 7, m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 7 - d); return m - n; }
 
-  SF.Progress = { level, levelInfo, levelReward, loginInfo, claimLogin, missions, claimMission, claimable, achList, chalList, rank, rankOf, RANKS, claimChal, checkAll, trainCombo, msToWeek, DAILY };
+  SF.Progress = { level, levelInfo, levelReward, loginInfo, claimLogin, missions, claimMission, claimable, achList, chalList, rank, rankOf, RANKS, ranked, rkInfo, rkGame, rkSeason, seasonName, seasonId, RK_TIERS, claimChal, checkAll, trainCombo, msToWeek, DAILY };
 })(window.SF);

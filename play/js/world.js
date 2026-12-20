@@ -44,7 +44,43 @@ window.SF = window.SF || {};
       T: { sky: ['#0e0724', '#2a1452', '#5a2a86', '#8a4ab0'], stars: true, sun: 'moon', far: 'towers', farCol: ['#2a1a4a', '#3a2460', '#221438'],
         sea: 'void', seaCol: ['#2a1452', '#160a30', '#08041a'], fx: 'sparkle',
         ground: { top: '#9a9aa6', top2: '#7e7e8c', dirt: '#86868f', stone: '#6e6e7a', moss: '#5a7a4a', mossBase: '#6e6e7a', ore: ['#b07aff', '#5ff0ff'] },
-        tuft: null, plat: ['#8a8a96', 'stone'], deco: 'spawn', fall: null, pattern: 'bricks' } }
+        tuft: null, plat: ['#8a8a96', 'stone'], deco: 'spawn', fall: null, pattern: 'bricks' } },
+    // Neue Inseln (Dez. 2026) – selbst gezeichnet, mit Leuchten und Teilchen
+    { id: 'neoncity', name: 'Neon-Spawnstadt', half: 500, depth: 20, taper: 10,
+      plats: [[-390, -210, -150], [210, 390, -150], [-95, 95, -290]],
+      T: { sky: ['#05031a', '#140a3a', '#3a1260', '#7a2a8a'], stars: true, sun: 'moon', far: 'city', farCol: ['#120a2e', '#1c1040', '#0c0620'],
+        sea: 'water', seaCol: ['#2a1660', '#140c3a', '#060418'], refl: '255,90,220', fx: 'fireflies', glow: ['#ff4ad8', '#3ad8ff', '#ffd84a'],
+        ground: { top: '#6a6a80', top2: '#ff4ad8', dirt: '#4a4a5c', stone: '#3a3a4a', moss: '#2a6a8a', mossBase: '#3a3a4a', ore: ['#3ad8ff', '#ff4ad8'] },
+        tuft: null, plat: ['#5a5a70', 'stone'], deco: 'spawn', fall: null, pattern: 'bricks' } },
+    { id: 'donut', name: 'Donut-Insel', half: 460, depth: 18, taper: 8,
+      plats: [[-360, -170, -160, { ay: 40, sp: 0.012 }], [170, 360, -160, { ay: -40, sp: 0.012 }], [-90, 90, -300]],
+      T: { sky: ['#1a2a6a', '#4a5ab0', '#ff9ac8', '#ffd8a8'], sun: 'retro', clouds: 'pink', far: 'donut', farCol: ['#ff9ac8', '#c8743a', '#ffd84a'],
+        sea: 'clouds', seaCol: ['#ffd8ec', '#f4c0e0', '#c89ad8'], fx: 'sprinkles', donuts: true, glow: ['#ff9ac8', '#ffd84a'],
+        ground: { top: '#ff9ac8', top2: '#ffd84a', dirt: '#c8743a', stone: '#a85a2a', moss: '#ff6ab0', mossBase: '#a85a2a', ore: ['#5ff0ff', '#ffffff'] },
+        tuft: null, plat: ['#ff9ac8', 'cloud'], deco: 'sky', fall: null } },
+    { id: 'fortress', name: 'Glutfestung', half: 430, depth: 22, taper: 9,
+      plats: [[-340, -150, -160], [150, 340, -160], [-90, 90, -300, { ax: 120, sp: 0.01 }]],
+      T: { sky: ['#14040a', '#3a0a10', '#7a1a12', '#d04a1a'], sun: 'none', far: 'fortress', farCol: ['#2a0a10', '#3a1018', '#1a060a'],
+        sea: 'lava', seaCol: ['#ffd23a', '#ff6a1a', '#8a1a0a'], fx: 'embers', glow: ['#ff6a1a', '#ffb02e'],
+        ground: { top: '#5a1e24', top2: '#a8341a', dirt: '#3a1418', stone: '#2a1016', moss: '#7a2a1a', mossBase: '#2a1016', ore: ['#ffd23a', '#ff6a1a'] },
+        tuft: 'ember', plat: ['#4a1a20', 'basalt'], deco: 'lava', fall: 'lava', pattern: 'bricks' } },
+    { id: 'starvoid', name: 'Sternenleere', half: 420, depth: 16, taper: 12,
+      plats: [[-330, -160, -150], [160, 330, -150], [-260, -120, -300, { ay: 60, sp: 0.01 }], [120, 260, -300, { ay: -60, sp: 0.01 }]],
+      T: { sky: ['#000004', '#080418', '#140a30', '#2a1450'], stars: true, sun: 'none', far: 'pillars', farCol: ['#140a26', '#1e1036', '#0c0618'],
+        sea: 'void', seaCol: ['#1a0c36', '#0c061e', '#02010a'], fx: 'sparkle', glow: ['#c07cff', '#5ff0ff'],
+        ground: { top: '#e8e4b0', top2: '#d4cf98', dirt: '#cfc890', stone: '#b8b07a', moss: '#a07ad8', mossBase: '#b8b07a', ore: ['#c07cff', '#5ff0ff'] },
+        tuft: null, plat: ['#d8d2a0', 'stone'], deco: 'spawn', fall: null } },
+    { id: 'blossom', name: 'Kirschblütendorf', half: 520, depth: 22, taper: 10,
+      plats: [[-400, -220, -150], [220, 400, -150], [-100, 100, -280]],
+      T: { sky: ['#3a5ab8', '#8ab0f0', '#ffc8e0', '#fff0f4'], sun: 'day', sunCol: '#fff4f0', clouds: 'pink', far: 'blossom', farCol: ['#ffb0d0', '#ff8ac0', '#6aa85a'],
+        sea: 'water', seaCol: ['#8ac8f0', '#5aa0d8', '#2a6aa8'], refl: '255,220,240', fx: 'petals', glow: ['#ffb0d0'],
+        ground: Object.assign({}, GRASS, { top: '#7ad86a', moss: '#ff9ac8' }), tuft: 'grass', plat: ['#c8946a', 'grass'], deco: 'village', fall: 'water' } },
+    { id: 'wintercastle', name: 'Winterburg', half: 480, depth: 24, taper: 9,
+      plats: [[-370, -190, -150], [190, 370, -150], [-95, 95, -290]],
+      T: { sky: ['#040a20', '#0c1a40', '#1a3266', '#3a5a90'], stars: true, aurora: true, sun: 'moon', far: 'castle', farCol: ['#1a2a4a', '#24385e', '#101c36'],
+        sea: 'water', seaCol: ['#1a3a66', '#0f2a50', '#061630'], refl: '255,220,150', fx: 'snow', glow: ['#ffd27a', '#9ad8ff'],
+        ground: { top: '#f4f8ff', top2: '#d8ecff', dirt: '#8aa0b8', stone: '#6a7a90', moss: '#bfe4ff', mossBase: '#6a7a90', ore: ['#5ff0ff', '#ffd27a'] },
+        tuft: 'snow', plat: ['#9ccaf0', 'snow'], deco: 'ice', fall: null, pattern: 'bricks' } }
   ];
 
   // ---------- Stage-Geometrie (Weltkoordinaten, y nach unten) ----------
@@ -142,6 +178,34 @@ window.SF = window.SF || {};
       for (let k = 0; k < 7; k++) { const bx = 80 + k * 340, h = 100 + r() * 120; x.fillStyle = col[k % 3]; x.fillRect(bx, 300 - h, 60, h); x.fillRect(bx + 70, 300 - h * 0.7, 46, h * 0.7); for (let z = 0; z < 4; z++) x.fillRect(bx + z * 16, 300 - h - 10, 10, 10); x.fillStyle = '#ffd0e8'; x.fillRect(bx + 22, 300 - h + 24, 14, 18); hump(bx - 60, 260, 40, '#ffffff'); }
     } else if (T.far === 'towers') {
       for (let k = 0; k < 10; k++) { const bx = 40 + k * 240 + r() * 60, h = 120 + r() * 160, w = 50 + r() * 40; x.fillStyle = col[k % 3]; x.fillRect(bx, 300 - h, w, h); for (let z = 0; z < w; z += 16) x.fillRect(bx + z, 300 - h - 12, 10, 12); for (let wy = 300 - h + 20; wy < 280; wy += 34) { x.fillStyle = r() < 0.6 ? '#ffcc66' : '#b07aff'; x.fillRect(bx + w / 2 - 4, wy, 8, 12); x.fillStyle = col[k % 3]; } }
+    }
+    else if (T.far === 'city') { // Stadt bei Nacht mit leuchtenden Fenstern
+      for (let k = 0; k < 26; k++) { const bx = k * 92 + r() * 30, w = 50 + r() * 50, h = 90 + r() * 190; x.fillStyle = col[k % 3]; x.fillRect(bx, 300 - h, w, h);
+        for (let wy = 300 - h + 10; wy < 290; wy += 14) for (let wx = bx + 6; wx < bx + w - 8; wx += 12) if (r() < 0.45) { x.fillStyle = T.glow[(r() * T.glow.length) | 0]; x.globalAlpha = 0.55 + r() * 0.45; x.fillRect(wx, wy, 6, 7); x.globalAlpha = 1; }
+        if (r() < 0.35) { x.fillStyle = T.glow[k % T.glow.length]; x.fillRect(bx + w / 2 - 2, 300 - h - 30, 4, 30); x.fillRect(bx + w / 2 - 5, 300 - h - 34, 10, 6); } }
+    } else if (T.far === 'donut') { // schwebende Donut-Insel
+      const ring = (cx, cy, R, rr, c1, c2) => { for (let a = 0; a < 6.283; a += 0.05) { const px = cx + Math.cos(a) * R, py = cy + Math.sin(a) * R * 0.38; x.fillStyle = py < cy ? c1 : c2; x.fillRect(px - rr, py - rr * 0.6, rr * 2, rr * 1.2); } };
+      ring(1200, 170, 380, 46, col[1], tone(col[1], -0.2)); ring(1200, 150, 380, 30, col[0], col[0]);
+      for (let a = 0; a < 6.283; a += 0.31) { x.fillStyle = ['#ffffff', '#5ff0ff', '#ffd84a', '#8aff8a'][(a * 10 | 0) % 4]; x.fillRect(1200 + Math.cos(a) * 380 - 3, 150 + Math.sin(a) * 145 - 14, 6, 3); }
+      for (const [cx, R] of [[300, 120], [2050, 150]]) { ring(cx, 230, R, 20, col[0], tone(col[1], -0.25)); }
+    } else if (T.far === 'fortress') { // Festung aus dunklen Ziegeln mit Glutfenstern
+      for (let k = 0; k < 8; k++) { const bx = 60 + k * 300 + r() * 40, h = 140 + r() * 120, w = 140 + r() * 80; x.fillStyle = col[k % 3]; x.fillRect(bx, 300 - h, w, h);
+        for (let z = 0; z < w; z += 20) x.fillRect(bx + z, 300 - h - 14, 12, 14);
+        x.fillStyle = '#ff7a1a'; for (let wy = 300 - h + 24; wy < 280; wy += 40) for (let wx = bx + 16; wx < bx + w - 20; wx += 36) x.fillRect(wx, wy, 10, 16);
+        x.fillStyle = col[(k + 1) % 3]; x.fillRect(bx + w, 300 - h * 0.5, 120, 14); for (let z = 0; z < 120; z += 30) x.fillRect(bx + w + z, 300 - h * 0.5, 10, h * 0.5); }
+    } else if (T.far === 'pillars') { // dunkle Säulen mit leuchtenden Spitzen
+      for (let k = 0; k < 14; k++) { const bx = 40 + k * 170 + r() * 60, h = 80 + r() * 200, w = 30 + r() * 30; x.fillStyle = col[k % 3]; x.fillRect(bx, 300 - h, w, h);
+        x.fillStyle = T.glow[k % 2]; x.fillRect(bx + w / 2 - 6, 300 - h - 14, 12, 12); x.globalAlpha = 0.25; x.fillRect(bx + w / 2 - 16, 300 - h - 24, 32, 32); x.globalAlpha = 1; }
+      x.fillStyle = '#d8d2a0'; for (let i = 0; i < 2400; i += 12) { const hh = 16 + Math.sin(i * 0.01) * 8; x.fillRect(i, 300 - hh, 12, hh); }
+    } else if (T.far === 'blossom') { // Hügel mit Kirschbäumen und Pagoden
+      for (let i = 0; i < 2400; i += 12) { const hh = 90 + Math.sin(i * 0.005) * 40 + Math.sin(i * 0.013) * 16; x.fillStyle = col[2]; x.fillRect(i, 300 - hh, 12, hh); }
+      for (let k = 0; k < 22; k++) { const tx = r() * 2400, ty = 300 - 80 - r() * 50, s = 18 + r() * 14; x.fillStyle = '#5a3a2a'; x.fillRect(tx - 3, ty, 6, 30); for (let q = 0; q < 6; q++) { x.fillStyle = col[q % 2]; x.fillRect(tx - s + r() * s, ty - s + r() * s * 0.8, s, s * 0.7); } }
+      for (const px of [500, 1500]) { const by = 300 - 120; for (let q = 0; q < 4; q++) { x.fillStyle = '#c8343a'; x.fillRect(px + q * 6, by - q * 34, 80 - q * 12, 24); x.fillStyle = '#2a1a2a'; x.fillRect(px - 12 + q * 6, by - q * 34 - 6, 104 - q * 12, 8); } }
+    } else if (T.far === 'castle') { // Burg im Schnee mit warmen Fenstern
+      const cx = 1100; x.fillStyle = col[0]; x.fillRect(cx, 120, 300, 180);
+      for (const [tx, h] of [[cx - 60, 230], [cx + 120, 260], [cx + 300, 220]]) { x.fillStyle = col[1]; x.fillRect(tx, 300 - h, 70, h); for (let z = 0; z < 70; z += 18) x.fillRect(tx + z, 300 - h - 12, 10, 12); x.fillStyle = '#ffffff'; x.fillRect(tx, 300 - h - 12, 70, 4); x.fillStyle = '#ffd27a'; x.fillRect(tx + 28, 300 - h + 30, 12, 18); }
+      x.fillStyle = '#ffd27a'; for (let wx = cx + 20; wx < cx + 290; wx += 40) x.fillRect(wx, 170, 10, 16);
+      for (let k = 0; k < 9; k++) { const bx = k * 270 + r() * 80, w = 120 + r() * 160, h = 50 + r() * 100; for (let s2 = 0; s2 < h; s2 += 10) { x.fillStyle = s2 > h * 0.6 ? '#ffffff' : col[2]; const ww = w * (1 - s2 / h * 0.8); x.fillRect(bx + (w - ww) / 2, 300 - s2, ww, 10); } }
     }
     return c;
   }
@@ -244,6 +308,36 @@ window.SF = window.SF || {};
     }
     const fw = Stage.bgFar.width * z * 0.55, fx = W / 2 - fw / 2 - cam.x * z * 0.12;
     ctx.drawImage(Stage.bgFar, fx, horizon - Stage.bgFar.height * z * 0.55 + 2, fw, Stage.bgFar.height * z * 0.55);
+    // Schwebende, sich drehende Donuts (zwei Ebenen)
+    if (T.donuts && !noFx) for (let k = 0; k < 9; k++) {
+      const depth = k < 5 ? 0.06 : 0.16, R = (k < 5 ? 14 : 26) * (H / 540) * (1 + (k % 3) * 0.3);
+      const dx = (((k * 0.29 + 0.05) * W * 1.3 - cam.x * z * depth) % (W * 1.3) + W * 1.3) % (W * 1.3) - W * 0.15, dy = H * (0.12 + ((k * 0.37) % 0.45)) + Math.sin(time * 0.02 + k) * 12;
+      const sq = Math.abs(Math.cos(time * 0.015 + k)); // Drehung um die Hochachse
+      ctx.save(); ctx.translate(dx, dy); ctx.scale(0.35 + 0.65 * sq, 1);
+      ctx.fillStyle = '#c8743a'; ctx.beginPath(); ctx.arc(0, 0, R, 0, 6.283); ctx.arc(0, 0, R * 0.42, 0, 6.283, true); ctx.fill();
+      ctx.fillStyle = ['#ff9ac8', '#ffffff', '#7a3a1a', '#9ad8ff'][k % 4]; ctx.beginPath(); ctx.arc(0, -R * 0.08, R * 0.88, 0, 6.283); ctx.arc(0, -R * 0.08, R * 0.46, 0, 6.283, true); ctx.fill();
+      for (let q = 0; q < 8; q++) { const a = q * 0.785 + k; ctx.fillStyle = ['#ffd84a', '#5ff0ff', '#8aff8a', '#ff5a5a'][q % 4]; ctx.fillRect(Math.cos(a) * R * 0.67 - 2, Math.sin(a) * R * 0.6 - 1 - R * 0.08, 4, 2); }
+      ctx.restore();
+    }
+    // Leuchtschild (nur wenn die Welt eins hat)
+    if (T.sign) {
+      const fs2 = Math.max(18, H * 0.075), sxp = W / 2 - cam.x * z * 0.1, syp = horizon - H * 0.34, fl = 0.85 + 0.15 * Math.sin(time * 0.3) * (Math.sin(time * 0.013) > 0.95 ? 1 : 0);
+      ctx.save(); ctx.font = 'bold ' + fs2 + 'px "Press Start 2P", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const tw = ctx.measureText(T.sign).width; ctx.fillStyle = 'rgba(20,6,30,0.7)'; ctx.fillRect(sxp - tw / 2 - 20, syp - fs2, tw + 40, fs2 * 2);
+      ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = 4; ctx.shadowColor = '#ffd84a'; ctx.shadowBlur = 18; ctx.strokeRect(sxp - tw / 2 - 20, syp - fs2, tw + 40, fs2 * 2);
+      ctx.globalAlpha = fl; ctx.fillStyle = '#ff6ac8'; ctx.shadowColor = '#ff4ab8'; ctx.shadowBlur = 24; ctx.fillText(T.sign, sxp, syp); ctx.shadowBlur = 0; ctx.fillStyle = '#ffe0f4'; ctx.fillText(T.sign, sxp, syp);
+      ctx.restore();
+    }
+    // Leuchten (Bloom) über der Ferne
+    if (T.glow && !noFx) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (let k = 0; k < 5; k++) {
+        const gx = ((k * 0.23 + 0.08) * W * 1.2 - cam.x * z * 0.12) % (W * 1.2), gy = horizon - H * (0.08 + (k % 3) * 0.06), rr = H * (0.18 + (k % 2) * 0.08) * (0.9 + 0.1 * Math.sin(time * 0.02 + k));
+        const gg = ctx.createRadialGradient(gx, gy, 0, gx, gy, rr), c = T.glow[k % T.glow.length];
+        gg.addColorStop(0, c + '44'); gg.addColorStop(1, c + '00'); ctx.fillStyle = gg; ctx.fillRect(gx - rr, gy - rr, rr * 2, rr * 2);
+      }
+      ctx.restore();
+    }
     // Unten: Meer, Lava, Sand, Wolken oder Leere
     g = ctx.createLinearGradient(0, horizon, 0, H);
     g.addColorStop(0, T.seaCol[0]); g.addColorStop(0.3, T.seaCol[1]); g.addColorStop(1, T.seaCol[2]);
@@ -275,11 +369,16 @@ window.SF = window.SF || {};
       for (let i = 0; i < n; i++) {
         const a = (i * 0.618) % 1, b = (i * 0.377) % 1;
         let px, py;
-        if (T.fx === 'embers' || T.fx === 'sparkle') { px = (a * W + Math.sin(time * 0.02 + i) * 20 - cam.x * z * 0.05) % W; py = H - ((b * H + time * (0.6 + a)) % H); }
+        if (T.fx === 'fireflies') { px = (a * W + Math.sin(time * 0.013 + i * 1.3) * 60 - cam.x * z * 0.05) % W; py = H * 0.25 + b * H * 0.6 + Math.sin(time * 0.017 + i) * 30; }
+        else if (T.fx === 'petals' || T.fx === 'sprinkles') { px = (a * W + time * (0.6 + b) + Math.sin(time * 0.02 + i) * 40 - cam.x * z * 0.05) % W; py = (b * H + time * (0.4 + a * 0.5)) % H; }
+        else if (T.fx === 'embers' || T.fx === 'sparkle') { px = (a * W + Math.sin(time * 0.02 + i) * 20 - cam.x * z * 0.05) % W; py = H - ((b * H + time * (0.6 + a)) % H); }
         else if (T.fx === 'sand') { px = (a * W + time * (2 + b * 2)) % W; py = (b * H * 0.9 + Math.sin(time * 0.03 + i) * 10); }
         else { px = (a * W + Math.sin(time * 0.015 + i) * 30 - cam.x * z * 0.05) % W; py = (b * H + time * (0.5 + a * 0.8)) % H; }
         if (px < 0) px += W;
         const col = T.fx === 'snow' ? 'rgba(255,255,255,0.8)' : T.fx === 'embers' ? 'rgba(255,' + (120 + ((i * 37) % 100)) + ',40,0.85)' : T.fx === 'sand' ? 'rgba(230,190,120,0.5)' : T.fx === 'leaves' ? (i % 2 ? 'rgba(90,180,70,0.8)' : 'rgba(255,170,60,0.7)') : 'rgba(255,255,255,' + (0.3 + 0.5 * Math.abs(Math.sin(time * 0.05 + i))).toFixed(2) + ')';
+        if (T.fx === 'fireflies') { const al = 0.35 + 0.65 * Math.abs(Math.sin(time * 0.05 + i)); ctx.fillStyle = 'rgba(255,240,140,' + (al * 0.25).toFixed(2) + ')'; ctx.fillRect(px - 4, py - 4, 11, 11); ctx.fillStyle = 'rgba(255,250,180,' + al.toFixed(2) + ')'; ctx.fillRect(px, py, 3, 3); continue; }
+        if (T.fx === 'sprinkles') { ctx.fillStyle = ['#ff5a8a', '#ffd84a', '#5ff0ff', '#8aff8a', '#ffffff'][i % 5]; ctx.fillRect(px, py, i % 2 ? 6 : 2, i % 2 ? 2 : 6); continue; }
+        if (T.fx === 'petals') { ctx.fillStyle = i % 3 ? 'rgba(255,170,210,0.85)' : 'rgba(255,230,240,0.9)'; ctx.fillRect(px, py, 5, 3); continue; }
         ctx.fillStyle = col; const s = T.fx === 'snow' ? 3 + (i % 3) : T.fx === 'leaves' ? 5 : 3; ctx.fillRect(px, py, s, T.fx === 'leaves' ? 3 : s);
       }
     }

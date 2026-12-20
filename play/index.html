@@ -66,6 +66,39 @@ select,input[type=text]{background:#0f0826;border:2px solid var(--line);border-r
 @keyframes kgot{to{transform:scale(1.6) translateY(-40px);opacity:0;filter:brightness(3)}}
 .unlockpic{width:140px;height:140px;background:linear-gradient(#2a1a5c,#1d1242);border-radius:6px}
 @media (prefers-reduced-motion:reduce){.bigkey,.keyfx::before,.keyw.glow{animation:none}}
+.revbox{text-align:center;overflow:hidden}
+.revstage{position:relative;height:250px;display:flex;align-items:center;justify-content:center}
+.revstage .rays{position:absolute;width:520px;height:520px;left:50%;top:50%;margin:-260px 0 0 -260px;opacity:0;background:repeating-conic-gradient(from 0deg,var(--rc) 0 8deg,transparent 8deg 24deg);-webkit-mask:radial-gradient(circle,#000 10%,transparent 62%);mask:radial-gradient(circle,#000 10%,transparent 62%);transition:opacity .4s}
+#reveal.open .rays{opacity:.55;animation:rspin 8s linear infinite}
+@keyframes rspin{to{transform:rotate(360deg)}}
+.revstage .chest{position:absolute;width:120px;height:90px;animation:shake .16s linear 4}
+.chest .body{position:absolute;bottom:0;left:0;right:0;height:58px;background:linear-gradient(#8a5a2b,#5b3616);border:4px solid #2a1606;border-radius:4px;box-shadow:inset 0 0 0 6px var(--rc)}
+.chest .lid{position:absolute;top:0;left:-4px;right:-4px;height:36px;background:linear-gradient(#a06a35,#704219);border:4px solid #2a1606;border-radius:10px 10px 2px 2px;transform-origin:0 100%;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+#reveal.open .chest .lid{transform:rotate(-70deg) translateY(-10px)}
+#reveal.open .chest{transition:opacity .4s .25s,transform .4s .25s;opacity:0;transform:translateY(40px) scale(.8)}
+@keyframes shake{25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
+.revstage .revcard{position:relative;opacity:0;transform:scale(.1) rotateY(540deg);transition:transform .9s cubic-bezier(.2,1.4,.4,1) .2s,opacity .3s .2s;box-shadow:0 0 30px var(--rc),0 0 70px var(--rc)}
+#reveal.open .revcard{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){#reveal .rays{animation:none!important}.revstage .chest{animation:none}}
+.myskins{display:flex;flex-wrap:wrap;gap:8px;max-height:230px;overflow:auto}
+.myskins .ms{background:var(--panel2);border:2px solid var(--line);border-radius:6px;padding:4px;display:flex;flex-direction:column;align-items:center;width:104px;font-size:11px}
+.myskins .ms.on{border-color:var(--gold)}.myskins canvas{width:80px;height:80px;cursor:pointer}
+.myskins .ms div{display:flex;gap:2px}.myskins .ms button{font-size:10px;padding:3px 5px}
+.myskins .empty{color:var(--dim);font-size:12px}
+.rkemb{display:inline-flex;align-items:center;justify-content:center;width:22px;height:24px;background:var(--c);color:#1a0b2e;font:700 9px "Press Start 2P",monospace;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);vertical-align:middle;box-shadow:inset 0 0 0 3px rgba(255,255,255,.4)}
+.rkemb.big{width:110px;height:122px;font-size:28px;filter:drop-shadow(0 0 14px var(--c))}
+.rkstage{position:relative;height:150px;display:flex;align-items:center;justify-content:center}
+.rkstage .rkemb{position:absolute}
+.rkstage.up .old{animation:rkout .7s ease-in forwards}.rkstage.up .new{animation:rkin .9s cubic-bezier(.2,1.6,.4,1) .6s both}
+.rkstage.down .old{animation:rkfall .8s ease-in forwards}.rkstage.down .new{animation:rkin .6s ease-out .6s both}
+@keyframes rkout{to{transform:scale(1.6);opacity:0;filter:brightness(3)}}
+@keyframes rkin{from{transform:scale(0) rotate(-180deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes rkfall{to{transform:translateY(80px) rotate(25deg);opacity:0}}
+.rkpanel{display:flex;gap:16px;align-items:center;background:var(--panel2);border:3px solid var(--line);border-radius:8px;padding:12px 16px;width:100%;max-width:1100px;flex-wrap:wrap}
+.rkpanel .rkemb.big{width:80px;height:88px;font-size:20px}
+.rkpanel .bar{height:14px;background:#0c0620;border-radius:7px;overflow:hidden;min-width:220px}.rkpanel .bar i{display:block;height:100%;background:var(--c)}
+#clubBox table{width:100%;border-collapse:collapse}#clubBox td{padding:5px 6px;border-bottom:1px solid var(--line)}#clubBox td:last-child{text-align:right}
+#clubBox .ctag{color:var(--gold);font-family:"Press Start 2P",monospace;font-size:12px}
 .pickcards{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:14px 0}
 .pickcards button{background:var(--panel2);border:3px solid var(--line);border-radius:8px;padding:10px 10px 12px;width:170px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:var(--ink)}
 .pickcards button:hover,.pickcards button:focus-visible{border-color:var(--gold);transform:translateY(-3px)}
@@ -158,6 +191,12 @@ details summary{cursor:pointer;color:var(--dim);font-size:13px}details .row{marg
 .menu2 button{min-height:40px;padding:9px 14px;font-size:15px}
 /* Unterseiten */
 .page{background:rgba(18,10,46,.96);gap:14px}
+.page:has(.sidenav){padding-left:170px}
+.sidenav{position:fixed;left:0;top:0;bottom:0;width:150px;display:flex;flex-direction:column;gap:6px;padding:70px 10px 10px;background:rgba(10,5,30,.92);border-right:3px solid var(--line);z-index:5}
+.sidenav button{text-align:left;font-size:13px}.sidenav button.on{border-color:var(--gold);color:var(--gold)}
+.sidenav button:nth-child(3){margin-top:14px}
+.bigtabs button{font-size:15px;padding:10px 22px}
+@media (max-width:700px){.page:has(.sidenav){padding-left:10px;padding-top:56px}.sidenav{top:0;bottom:auto;right:0;width:auto;flex-direction:row;overflow-x:auto;padding:8px;border-right:0;border-bottom:3px solid var(--line)}.sidenav button:nth-child(3){margin-top:0}}
 .page h2{margin:4px 0 0;font-size:clamp(16px,3vw,24px);color:var(--gold)}
 .page h3{margin:6px 0 0;font-size:15px;color:var(--pink);width:100%;max-width:1100px}.page h3 small{color:var(--dim);font-weight:400;margin-left:8px}
 .page .actions{position:sticky;bottom:-24px;padding:10px 0 14px;background:linear-gradient(transparent,rgba(18,10,46,.97) 30%);width:100%;max-width:1100px}
@@ -274,20 +313,17 @@ body.demo>*:not(#cv){display:none!important}
   <p class="tagline">Vier Streamer. Sieben Welten. Nur einer bleibt live.</p>
   <div class="row">
     <button class="primary" id="btnPlay">Kämpfen</button>
-    <button id="btnInviteT">Party erstellen</button>
-    <button id="btnJoinT">Party beitreten</button>
+    <button class="primary" id="btnRanked">Ranked</button>
+    <button id="btnPartyM">Party</button>
     <button id="btnTrain">Training</button>
   </div>
   <div class="row menu2">
     <button id="btnMiss">Aufgaben <span class="badge" id="missBadge" hidden>0</span></button>
     <button id="btnShop">Shop</button>
-    <button id="btnPass">Battle Pass</button>
     <button id="btnLocker">Inventar</button>
     <button id="btnFriendsM">Freunde</button>
-    <button id="btnAch">Erfolge</button>
-    <button id="btnRanks">Ranglisten</button>
+    <button id="btnRanks">Ranglisten &amp; Erfolge</button>
     <button id="btnSettings">Einstellungen</button>
-    <button id="btnHelp">Steuerung</button>
   </div>
   <p class="note blink px kbhint" style="font-size:11px">Enter oder A-Taste drücken</p>
   <p class="note" id="titleNote">Alle Figuren sind frei erfunden. Einen eigenen Skin (64×64-PNG) lädst du in der Figurenauswahl über „Eigener Skin“.</p>
@@ -345,6 +381,9 @@ body.demo>*:not(#cv){display:none!important}
       <label>Angriffe wie <select id="customKit"></select></label>
     </div>
     <div class="status" id="skinStatus"></div>
+    <div class="row left" id="skinSaveRow" hidden><button class="primary" id="btnSkinSave">Speichern</button><button id="btnSkinNoSave">Nicht speichern</button></div>
+    <h3 style="margin:8px 0 0;font-size:14px;color:var(--pink)">Meine Skins <small style="color:var(--dim)" id="mySkinsN"></small></h3>
+    <div class="myskins" id="mySkins"></div>
     <div class="row" style="justify-content:flex-end"><button class="primary" id="btnCustomOk">Fertig</button></div>
   </div>
 </section>
@@ -437,6 +476,7 @@ body.demo>*:not(#cv){display:none!important}
 <section id="settings" class="screen page" hidden>
   <h2>Einstellungen</h2>
   <div class="tabs" id="setTabs"><button data-tab="sProfile" class="on">Profil</button><button data-tab="sKeys">Tasten</button><button data-tab="sSound">Ton</button><button data-tab="sGfx">Grafik</button></div>
+  <div class="row left"><button id="btnHelp">Steuerung ansehen</button><button id="btnTutAgain">Tutorial nochmal</button></div>
   <div class="panel" id="sProfile">
     <div class="row left"><label>Spielername <input type="text" id="pfName" maxlength="16" autocomplete="off" spellcheck="false"></label>
       <label>Land <select id="pfCountry"></select></label></div>
@@ -477,17 +517,18 @@ body.demo>*:not(#cv){display:none!important}
 </section>
 
 <section id="shop" class="screen page" hidden>
+  <nav class="sidenav" aria-label="Shop-Bereiche"><button data-go="shop" class="on">Shop</button><button data-go="pass">Battle Pass</button><button data-go="shop" data-to="hPow">Kräfte</button><button data-go="shop" data-to="hEmo">Emotes</button><button data-go="shop" data-to="hCode">Codes</button></nav>
   <div class="phead"><h2>Shop</h2><span class="wallet"><i class="coin"></i><b class="coins">0</b></span></div>
   <h3>Empfohlen</h3><div class="items big" id="shopFeat"></div>
   <h3>Tagesangebot <small id="shopTimer"></small></h3><div class="items" id="shopDaily"></div>
-  <h3>Kräfte <small>immer im Angebot</small></h3>
+  <h3 id="hPow">Kräfte <small>immer im Angebot</small></h3>
   <div class="tabs" id="powTabs"><button data-kind="atk" class="on">Angriffe</button><button data-kind="spec">Spezial-Attacken</button><button data-kind="shield">Schilde</button><button data-kind="ultra">Ultra</button></div>
   <div class="items" id="shopPow"></div>
-  <h3>Emotes <small>Sprechblasen für Kampf und Party</small></h3>
+  <h3 id="hEmo">Emotes <small>Sprechblasen für Kampf und Party</small></h3>
   <div class="items" id="shopEmo"></div>
   <p class="note">Münzen gibt es nur durch Spielen: Kämpfe, Tagesbonus, Aufgaben, große Herausforderungen, Erfolge und Level-Aufstiege. Echtes Geld wird nie gebraucht.</p>
   <div class="panel wide codebox">
-    <h3>Code einlösen <small>geheime Codes aus Social Media</small></h3>
+    <h3 id="hCode">Code einlösen <small>geheime Codes aus Social Media</small></h3>
     <div class="row left"><input type="text" id="codeIn" maxlength="32" placeholder="CODE EINGEBEN" autocomplete="off" spellcheck="false" aria-label="Code"><button class="primary" id="btnCode">Einlösen</button></div>
     <p class="status" id="codeSt" aria-live="polite"></p>
   </div>
@@ -511,6 +552,7 @@ body.demo>*:not(#cv){display:none!important}
 </section>
 
 <section id="pass" class="screen page" hidden>
+  <nav class="sidenav" aria-label="Shop-Bereiche"><button data-go="shop">Shop</button><button data-go="pass" class="on">Battle Pass</button><button data-go="shop" data-to="hPow">Kräfte</button><button data-go="shop" data-to="hEmo">Emotes</button><button data-go="shop" data-to="hCode">Codes</button></nav>
   <div class="phead"><h2>Battle Pass</h2><span class="wallet"><i class="coin"></i><b class="coins">0</b></span></div>
   <p class="season" id="passSeason"></p>
   <div class="xpbar"><b id="passTier">Stufe 0</b><div class="bar"><i id="passFill"></i></div><small id="passXp"></small></div>
@@ -555,7 +597,8 @@ body.demo>*:not(#cv){display:none!important}
 </section>
 
 <section id="achv" class="screen page" hidden>
-  <div class="phead"><h2>Erfolge</h2><span class="netst ok" id="achCount"></span></div>
+  <div class="phead"><h2>Ranglisten &amp; Erfolge</h2><span class="netst ok" id="achCount"></span></div>
+  <div class="tabs bigtabs"><button data-go="ranks">Ranglisten</button><button data-go="achv" class="on">Erfolge</button></div>
   <div class="achs" id="achList"></div>
   <p class="note">Für jeden Erfolg gibt es sofort Münzen.</p>
   <div class="row actions"><button class="primary" id="btnAchBack">Zurück</button></div>
@@ -565,13 +608,53 @@ body.demo>*:not(#cv){display:none!important}
   <div class="box">
     <h2>Admin-Menü</h2>
     <p class="note left">Nur für dich. Profile mit Admin-Modus kommen nicht in die Online-Rangliste.</p>
-    <div class="row left"><button id="admC10">+10.000 Münzen</button><button id="admC100">+100.000 Münzen</button></div>
+    <div class="row left"><button id="admC10">+10.000 Münzen</button><button id="admC100">+100.000 Münzen</button><button id="admCm10">-10.000</button><button id="admCm100">-100.000</button></div>
+    <div class="row left"><label>Münzen <input type="text" id="admCoin" inputmode="numeric" maxlength="10" style="width:120px"></label><button id="admCoinSet">Setzen</button>
+      <label>Schlüssel <input type="text" id="admKey" inputmode="numeric" maxlength="3" style="width:60px"></label><button id="admKeySet">Setzen</button>
+      <label>Rangpunkte <input type="text" id="admRp" inputmode="numeric" maxlength="7" style="width:90px"></label><button id="admRpSet">Setzen</button></div>
+    <div class="row left"><button id="admLock">Kämpfer wieder sperren</button><button id="admItemsOff">Gekaufte Sachen wegnehmen</button></div>
     <div class="row left"><button id="admChars">Alle Kämpfer</button><button id="admItems">Alle Kräfte, Emotes &amp; mehr</button><button id="admMiss">Aufgaben fertig</button></div>
     <div class="row left"><label>Level <input type="text" id="admLvl" inputmode="numeric" maxlength="3" style="width:80px"></label><button id="admLvlSet">Setzen</button>
       <label>Rang <select id="admRank"></select></label><button id="admRankSet">Setzen</button></div>
     <label class="chk"><input type="checkbox" id="admUlt"> Ultra im Kampf immer sofort bereit</label>
+    <label class="chk"><input type="checkbox" id="admGod"> Im Training unverwundbar</label>
     <p class="status" id="admSt"></p>
     <div class="row right"><button class="primary" id="admClose">Fertig</button></div>
+  </div>
+</section>
+
+<section id="partyPop" class="screen dialog" hidden>
+  <div class="box" style="max-width:420px;text-align:center">
+    <h2>Party</h2>
+    <p class="note">Spiel mit Freunden zusammen.</p>
+    <div class="row" style="flex-direction:column;align-items:stretch"><button class="primary" id="btnInviteT">Party erstellen</button><button id="btnJoinT">Party beitreten</button><button id="btnPartyPopX">Zurück</button></div>
+  </div>
+</section>
+
+<section id="gift" class="screen dialog" hidden>
+  <div class="box" style="max-width:900px">
+    <h2 id="giftH">Geschenk</h2>
+    <p class="note left" id="giftMsg"></p>
+    <div class="items" id="giftItems" style="max-height:52vh;overflow:auto"></div>
+    <div class="row right"><span class="wallet"><i class="coin"></i><b class="coins">0</b></span><button id="btnGiftX">Schließen</button></div>
+  </div>
+</section>
+
+<section id="rkup" class="screen dialog" hidden>
+  <div class="box" style="max-width:460px;text-align:center">
+    <h2 id="rkH">Aufstieg!</h2>
+    <div class="rkstage" id="rkStage"></div>
+    <p id="rkTxt"></p>
+    <div class="row" style="justify-content:center"><button class="primary" id="btnRkOk">Weiter</button></div>
+  </div>
+</section>
+
+<section id="reveal" class="screen dialog" hidden>
+  <div class="box revbox">
+    <h2 id="revealH">Gekauft!</h2>
+    <div class="revstage" id="revealStage"></div>
+    <p class="note" id="revealSub"></p>
+    <div class="row right"><button class="primary" id="btnRevealOk">Super!</button></div>
   </div>
 </section>
 
@@ -603,7 +686,11 @@ body.demo>*:not(#cv){display:none!important}
 </section>
 
 <section id="ranks" class="screen page" hidden>
-  <div class="phead"><h2>Ranglisten</h2></div>
+  <div class="phead"><h2>Ranglisten &amp; Erfolge</h2></div>
+  <div class="tabs bigtabs"><button data-go="ranks" class="on">Ranglisten</button><button data-go="achv">Erfolge</button></div>
+  <div class="rkpanel" id="rkPanel"></div>
+  <div class="panel wide" id="clubBox"></div>
+  <h3>Online-Rangliste <small>alle Ranglistenpunkte</small></h3>
   <div class="tabs" id="rankTabs"><button data-scope="world" class="on">Weltweit</button><button data-scope="eu">Europa</button><button data-scope="land" id="rankLand">Land</button></div>
   <p class="note" id="rankInfo"></p>
   <table class="ranktab"><thead><tr><th>#</th><th>Spieler</th><th>Land</th><th>Punkte</th><th>Siege</th></tr></thead><tbody id="rankBody"></tbody></table>
