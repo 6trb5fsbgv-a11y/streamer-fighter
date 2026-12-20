@@ -186,6 +186,7 @@
       sd: ['Wie ist {B} da runtergefallen??', 'Selbstzerstörung lol', 'Controller kaputt?', 'Das war die Schwerkraft', 'F in den Chat für {B}'],
       raid: ['RAID!!!', 'RAID RAID RAID', 'Wir kommen!!', 'Grüße vom Raid', 'HYPE HYPE HYPE', '{A}-Raid!!', 'Lauft, Leute!'],
       sub: ['Danke für den Sub!', 'Neuer Sub!!', 'Willkommen im Team', 'Sub-Hype'],
+      subbomb: ['SUB-BOMBE!!!', 'GIFTED SUBS LETS GOOO', 'WIE VIELE?!', 'Chat rastet aus', '{A} bekommt alles', 'HYPE TRAIN', 'Danke für die Subs!!', 'OMG OMG OMG'],
       drink: ['Energy-Pause lol', 'Erfrischend', 'Gönn dir'],
       shield: ['Schild kaputt LOL', 'Der schläft', 'Komplett benommen'],
       last: ['LETZTES LEBEN', 'Jetzt wird es spannend', 'Komm schon {B}!'],
@@ -234,6 +235,7 @@
         if (type === 'raid') { D.A = d.f.name; say('raid', D, 7); viewers += 500; }
         if (type === 'ultra') { D.A = d.f.name; say('ultra', D, 3); viewers += 200; }
         if (type === 'sub') say('sub', D, 2);
+        if (type === 'subbomb') { D.A = d.f.name; say('subbomb', D, d.n >= 50 ? 9 : 5); viewers += d.n * 20; }
         if (type === 'drink') say('drink', D);
         if (type === 'shieldbreak') say('shield', D, 2);
       }
@@ -987,7 +989,7 @@
   let lastSlots = null;
   function startBattle() {
     if (scene === 'roulette') return;
-    settings.stocks = +$('optStocks').value; settings.time = +$('optTime').value; settings.items = +$('optItems').value; settings.chat = +$('optChat').value;
+    settings.stocks = +$('optStocks').value; settings.time = +$('optTime').value; settings.items = +$('optItems').value; settings.chat = +$('optChat').value; settings.events = +$('optEvents').value;
     fixSlots(); const own = ownerSlot();
     const list = slots.map((s, si) => Object.assign({ si, owner: si === own }, s)).filter(s => s.type !== 'off');
     if (list.length < 2) { alertBox('Mindestens zwei Kämpfer nötig: stell ein weiteres Feld auf Spieler oder CPU.'); return; }
@@ -1033,6 +1035,7 @@
     lastSlots = list; training = !!isTraining; rankedMatch = !!(list.ranked);
     timed = !training && !rankedMatch && settings.time > 0; timeLeft = settings.time * 60;
     makeFighters(list, rankedMatch ? 3 : timed || training ? 99 : settings.stocks);
+    G.noEvents = training || rankedMatch || settings.events === 0; G.bombPlan = undefined; // Sub-Bomben: nie in Ranked/Training
     if (training) G.fighters.forEach(f => { f.cd.ul = 0; });
     $('btnTrainReset').hidden = !training;
     scene = 'battle'; paused = false; countdown = training ? 0 : 200; endT = 0; winner = null;

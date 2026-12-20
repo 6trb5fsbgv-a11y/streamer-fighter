@@ -506,7 +506,7 @@ window.SF = window.SF || {};
       if (t.shieldHP <= 0) t.breakShield();
       return 'shield';
     }
-    const dmg = h.dmg * mult * (opts.noPow ? 1 : (0.85 + pw * 0.15));
+    const dmg = h.dmg * mult * (opts.noPow ? 1 : (0.85 + pw * 0.15)) * (att && att.boostT > 0 ? 1.3 : 1);
     t.damage = Math.min(999, t.damage + dmg); t.dmgShake = 14; t.flash = 6;
     const wmul = 1.45 - t.st.weight * 0.45;
     let kb = (h.bkb + h.kbg * (t.damage / 11.5) * (0.6 + 0.4 * mult) * pw) * wmul;
@@ -797,9 +797,10 @@ window.SF = window.SF || {};
   };
   FP.doUltra = function () {
     if (this.item) return false;
-    if (this.cd.ul > 0) { emit('cooldown', { f: this, k: 'ul' }); return false; }
+    const free = (this.freeUlt | 0) > 0;
+    if (this.cd.ul > 0 && !free) { emit('cooldown', { f: this, k: 'ul' }); return false; }
     const kind = this.ultraKind(), U = ULTRAS[kind];
-    this.setCD('ul', U.cd);
+    if (free) { this.freeUlt--; this.setCD('ul', this.freeUlt > 0 ? 40 : U.cd); } else this.setCD('ul', U.cd);
     A('raid'); Cam.flash = 0.45; Cam.flashCol = U.col; Cam.shake += 8;
     FX.text(this.x, this.y - 150, U.name.toUpperCase() + '!', U.col, 20, 60);
     FX.add({ type: 'ring', x: this.x, y: this.y - 50, col: U.col, size: 30, grow: 8, life: 20 });
@@ -811,8 +812,42 @@ window.SF = window.SF || {};
   };
 
   // ======================= Schritt =======================
+  // ======================= SUB-BOMBE =======================
+  // Nicht in jeder Runde: zufällig ein Zeitpunkt nach 20 Sekunden, dann bekommt ein zufälliger Kämpfer eine Sub-Bombe.
+  const BOMBS = [[5, 34], [10, 26], [25, 20], [50, 13], [100, 7]];
+  function planBomb() {
+    if (G.noEvents || G.fighters.length < 2 || Math.random() > 0.4) return -1;
+    return 1200 + ((Math.random() * 3000) | 0);
+  }
+  function subBomb() {
+    const alive = G.fighters.filter(f => f.alive() && f.state !== 'out');
+    if (alive.length < 2) return;
+    const f = alive[(Math.random() * alive.length) | 0];
+    let r = Math.random() * 100, n = 5; for (const [k, w] of BOMBS) { if (r < w) { n = k; break; } r -= w; }
+    const small = ['shield', 'heal', 'ultnow'], all = ['ultnow', 'ult3', 'raid', 'power', 'shield', 'heal'];
+    const pool = n <= 10 ? small : all, cnt = n >= 100 ? 3 : n >= 50 ? 2 : 1, got = [];
+    if (n >= 100) got.push('ult3', 'raid');
+    while (got.length < cnt) { const e = pool[(Math.random() * pool.length) | 0]; if (!got.includes(e)) got.push(e); }
+    const names = [];
+    for (const e of got) {
+      if (e === 'ultnow') { f.cd.ul = 0; names.push('Ultra bereit'); }
+      if (e === 'ult3') { f.cd.ul = 0; f.freeUlt = 3; names.push('3x Ultra'); }
+      if (e === 'raid') { f.hype = 100; f.raidReq = true; f.autoRaid = 120; names.push('RAID'); }
+      if (e === 'power') { f.boostT = 600; names.push('+30 % Schaden'); }
+      if (e === 'shield') { f.shieldHP = f.sh().max; f.cd.sh = 0; f.inv = Math.max(f.inv, 90); names.push('Schutzschild'); }
+      if (e === 'heal') { f.damage = Math.max(0, f.damage - (n >= 25 ? 40 : 20)); names.push('-' + (n >= 25 ? 40 : 20) + ' % Schaden'); }
+    }
+    A('hype'); Cam.flash = 0.35; Cam.flashCol = '#c07cff'; Cam.shake += 6;
+    FX.text(f.x, f.y - 190, 'SUB-BOMBE! ' + n + ' Subs für ' + (f.name || 'dich') + '!', '#c07cff', n >= 50 ? 26 : 22, 110);
+    FX.text(f.x, f.y - 150, names.join(' + '), '#ffe14a', 18, 110);
+    for (let k = 0; k < (n >= 50 ? 4 : 2); k++) FX.burst(f.x + (Math.random() - 0.5) * 120, f.y - 80 - Math.random() * 60, ['#ff5fb4', '#ffe14a', '#5ff0ff', '#c07cff'][k % 4], 26, 7, 10, 40);
+    emit('subbomb', { f, n, fx: names });
+  }
   function step(settings) {
+    if (G.frame <= 0 || G.bombPlan === undefined) G.bombPlan = planBomb();
     G.frame++;
+    if (G.frame === G.bombPlan) subBomb();
+    for (const f of G.fighters) if (f.boostT > 0) { f.boostT--; if (f.boostT % 10 === 0) FX.spark(f.x, f.y - 60, Math.random() * 6, '#ff5a3a', 1); }
     SF.World.updateStage(G.frame);
     for (const f of G.fighters) f.update();
     resolveHits();
