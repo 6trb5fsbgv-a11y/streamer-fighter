@@ -427,7 +427,7 @@ body.demo>*:not(#cv){display:none!important}
     <div class="stats" id="pfStats"></div>
     <p class="note left" id="pfRank"></p>
     <p class="note left">Konto: Dein Spielstand wird auf diesem Gerät gespeichert. Anmelden per E-Mail (zum Spielen auf mehreren Geräten) kommt später.</p>
-    <div class="row left"><button id="btnPfReset">Profil zurücksetzen</button><span class="status" id="pfStatus"></span></div>
+    <div class="row left"><button id="btnAdminOpen" hidden>Admin-Menü</button><button id="btnPfReset">Profil zurücksetzen</button><span class="status" id="pfStatus"></span></div>
   </div>
   <div class="panel" id="sKeys" hidden>
     <div class="row left"><label>Belegung für <select id="kbWho"><option value="kb1">Tastatur 1 (P1)</option><option value="kb2">Tastatur 2 (P2)</option></select></label><button id="btnKeysReset">Standard wiederherstellen</button></div>
@@ -533,6 +533,20 @@ body.demo>*:not(#cv){display:none!important}
   <div class="achs" id="achList"></div>
   <p class="note">Für jeden Erfolg gibt es sofort Münzen.</p>
   <div class="row actions"><button class="primary" id="btnAchBack">Zurück</button></div>
+</section>
+
+<section id="admin" class="screen dialog" hidden>
+  <div class="box">
+    <h2>Admin-Menü</h2>
+    <p class="note left">Nur für dich. Profile mit Admin-Modus kommen nicht in die Online-Rangliste.</p>
+    <div class="row left"><button id="admC10">+10.000 Münzen</button><button id="admC100">+100.000 Münzen</button></div>
+    <div class="row left"><button id="admChars">Alle Kämpfer</button><button id="admItems">Alle Kräfte, Emotes &amp; mehr</button><button id="admMiss">Aufgaben fertig</button></div>
+    <div class="row left"><label>Level <input type="text" id="admLvl" inputmode="numeric" maxlength="3" style="width:80px"></label><button id="admLvlSet">Setzen</button>
+      <label>Rang <select id="admRank"></select></label><button id="admRankSet">Setzen</button></div>
+    <label class="chk"><input type="checkbox" id="admUlt"> Ultra im Kampf immer sofort bereit</label>
+    <p class="status" id="admSt"></p>
+    <div class="row right"><button id="admOff">Admin-Modus aus</button><button class="primary" id="admClose">Fertig</button></div>
+  </div>
 </section>
 
 <section id="pick" class="screen dialog" hidden>

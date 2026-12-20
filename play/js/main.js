@@ -128,7 +128,7 @@
     return null;
   }
   function onKey(code) {
-    if (isOpen('tut') || isOpen('daily') || isOpen('pick') || (SF.Intro && SF.Intro.active)) return;
+    if (isOpen('tut') || isOpen('daily') || isOpen('pick') || isOpen('admin') || (SF.Intro && SF.Intro.active)) return;
     if (scene === 'remote') { const e = emoteKey(code); if (e && guest && guest.link.open) guest.link.send({ t: 'emo', i: e.i }); return; }
     if (scene === 'battle' && !paused && countdown <= 0 && !endT) { const e = emoteKey(code); if (e) { const f = G.fighters.find(x => x.ctrl === e.w); if (f) doEmote(f, e.i, Profile.p.eq); return; } }
     if (isOpen('invite') || isOpen('join')) return;
@@ -253,7 +253,7 @@
 
   // ---------- Szenen ----------
   const PAGES = ['settings', 'shop', 'locker', 'pass', 'ranks', 'friends', 'missions', 'achv'];
-  const screens = ['title', 'select', 'custom', 'help', 'pause', 'results', 'invite', 'join', 'daily', 'tut', 'pick'].concat(PAGES);
+  const screens = ['title', 'select', 'custom', 'help', 'pause', 'results', 'invite', 'join', 'daily', 'tut', 'pick', 'admin'].concat(PAGES);
   function isOpen(id) { return !$(id).hidden; }
   function show(id, on) { $(id).hidden = !on; syncFbox(); }
   function only(id) { screens.forEach(s => { $(s).hidden = s !== id; }); syncFbox(); }
@@ -278,7 +278,7 @@
   function updateWallet() {
     const p = Profile.p;
     document.querySelectorAll('.coins').forEach(el => { el.textContent = p.coins.toLocaleString('de-DE'); });
-    $('tMe').textContent = p.name; $('tLvl').textContent = 'Pass ' + Profile.tier();
+    $('tMe').textContent = p.name + (p.admin ? ' [ADMIN]' : ''); $('btnAdminOpen').hidden = !p.admin; $('tLvl').textContent = 'Pass ' + Profile.tier();
     $('tPlv').textContent = 'Lv. ' + Progress.level();
     const rk = Progress.rank(); $('tRank').textContent = rk.name; $('tRank').style.color = rk.col;
     $('pfRank').textContent = 'Rang: ' + rk.name + ' (' + rk.rp.toLocaleString('de-DE') + ' Punkte)' + (rk.next ? ' – noch ' + rk.need.toLocaleString('de-DE') + ' bis ' + rk.next + '. Punkte gibt es für Siege gegen starke CPUs (Stufe 7–9) und online.' : ' – höchster Rang!');
@@ -670,7 +670,7 @@
   // ---------- Kämpfer freischalten: Start mit einem zufälligen Kämpfer, alle 5 Level 1 von 3 wählen ----------
   const PICK_EVERY = 5;
   const charId = i => ALL[i] && ALL[i].id;
-  const isUnlocked = i => i >= CUSTOM_I || (Profile.p.chars || []).includes(charId(i));
+  const isUnlocked = i => i >= CUSTOM_I || !!Profile.p.allChars || (Profile.p.chars || []).includes(charId(i));
   const lockedIdx = () => ALL.map((c, i) => i).filter(i => !isUnlocked(i));
   const nextPickLvl = () => ((Profile.p.charPicks | 0) + 1) * PICK_EVERY;
   // Gesperrte Kämpfer darf nur der eigene Spieler nicht nehmen; CPU-Gegner und Online-Freunde schon
@@ -695,7 +695,7 @@
   }
   // Eigene Felder auf einen freigeschalteten Kämpfer stellen
   function fixSlots() { const first = ALL.findIndex((c, i) => isUnlocked(i)); slots.forEach(s => { if (!mayUse(s, s.char)) s.char = first; }); }
-  function pendingPicks() { return lockedIdx().length ? Math.max(0, Math.floor(Progress.level() / PICK_EVERY) - (Profile.p.charPicks | 0)) : 0; }
+  function pendingPicks() { return lockedIdx().length && !Profile.p.allChars ? Math.max(0, Math.floor(Progress.level() / PICK_EVERY) - (Profile.p.charPicks | 0)) : 0; }
   let pickLater = 0;
   function checkPick() {
     if (!pendingPicks() || isOpen('pick') || Date.now() < pickLater || (SF.Intro && SF.Intro.active)) return;
@@ -1017,7 +1017,7 @@
       if (f.net && links[f.si]) links[f.si].link.send(Object.assign({ t: 'res' }, res));
       if (!f.owner) return;
       const r = Profile.reward(res);
-      Profile.submitScore(Net && Net.server(), r);
+      if (!Profile.p.adminEver) Profile.submitScore(Net && Net.server(), r); // Admin-Profile nicht in die Online-Rangliste
       const add = (txt, cls) => { const s = document.createElement('span'); s.textContent = txt; if (cls) s.className = cls; box.appendChild(s); };
       const c = document.createElement('span'); const ic = document.createElement('i'); ic.className = 'coin'; c.append(ic, ' +' + r.coins + ' Münzen'); box.appendChild(c);
       add('+' + r.xp + ' XP');
@@ -1191,12 +1191,38 @@
     const st = $('codeSt'), b = $('btnCode'); b.disabled = true; st.className = 'status'; st.textContent = 'Prüfe …';
     try {
       const r = await SF.Codes.redeem($('codeIn').value);
-      if (r.ok) { st.className = 'status ok'; st.textContent = 'Code eingelöst! +' + r.coins.toLocaleString('de-DE') + ' Münzen'; Audio.play('hype'); $('codeIn').value = ''; updateWallet(); toast('+' + r.coins + ' Münzen durch Code!'); notify(Progress.checkAll()); }
+      if (r.ok && r.admin) { st.className = 'status ok'; st.textContent = 'ADMIN-MODUS AN!'; Audio.play('hype'); $('codeIn').value = ''; updateWallet(); openAdmin(); }
+      else if (r.ok) { st.className = 'status ok'; st.textContent = 'Code eingelöst! +' + r.coins.toLocaleString('de-DE') + ' Münzen'; Audio.play('hype'); $('codeIn').value = ''; updateWallet(); toast('+' + r.coins + ' Münzen durch Code!'); notify(Progress.checkAll()); }
       else { st.className = 'status bad'; st.textContent = r.msg; Audio.play('back'); }
     } catch (e) { st.className = 'status bad'; st.textContent = 'Das hat nicht geklappt. Versuch es nochmal.'; }
     b.disabled = false;
   }
   $('btnCode').onclick = useCode;
+
+  // ---------- Admin-Menü (nur mit Admin-Code) ----------
+  function openAdmin() {
+    if (!Profile.p.admin) return;
+    const p = Profile.p, li = Progress.levelInfo(p.xp);
+    $('admLvl').value = li.lvl; $('admUlt').checked = !!p.adminUltra;
+    opt($('admRank'), Progress.RANKS.map((r, i) => [i, r[0]]), Progress.rank().i);
+    $('admSt').textContent = 'Münzen: ' + p.coins.toLocaleString('de-DE') + ' · Level ' + li.lvl + ' · Rang ' + Progress.rank().name;
+    show('admin', true);
+  }
+  function admDone(msg) { Profile.save(); updateWallet(); $('admSt').textContent = msg; Audio.play('select'); if (!$('shop').hidden) renderShop(); }
+  $('admC10').onclick = () => { Profile.p.coins += 10000; admDone('+10.000 Münzen'); };
+  $('admC100').onclick = () => { Profile.p.coins += 100000; admDone('+100.000 Münzen'); };
+  $('admChars').onclick = () => { Profile.p.allChars = true; admDone('Alle Kämpfer freigeschaltet'); };
+  $('admItems').onclick = () => { const p = Profile.p; Profile.ITEMS.forEach(i => { if (!p.owned.includes(i.id)) p.owned.push(i.id); }); if (!p.premium) { p.premium = true; Profile.claimPass(); } admDone('Alle Kräfte, Emotes, Hüte, Spuren und der Premium-Pass freigeschaltet'); };
+  $('admLvlSet').onclick = () => {
+    const p = Profile.p, L = Math.max(1, Math.min(200, +$('admLvl').value | 0)); let xp = 0; for (let k = 1; k < L; k++) xp += Progress.levelInfo(0).need + 100 * (k - 1);
+    p.xp = xp; p.lvlGot = L; Profile.claimPass(); admDone('Level ist jetzt ' + L);
+  };
+  $('admRankSet').onclick = () => { const i = +$('admRank').value; Profile.p.stats.rp = Progress.RANKS[i][1]; admDone('Rang ist jetzt ' + Progress.RANKS[i][0]); };
+  $('admMiss').onclick = () => { const p = Profile.p, m = Progress.missions(); m.daily.forEach(k => { p.miss.dp[k.stat] = Math.max(p.miss.dp[k.stat] | 0, k.goal); }); m.weekly.forEach(k => { p.miss.wp[k.stat] = Math.max(p.miss.wp[k.stat] | 0, k.goal); }); admDone('Alle Aufgaben fertig – jetzt unter „Aufgaben“ abholen'); };
+  $('admUlt').onchange = () => { Profile.p.adminUltra = $('admUlt').checked; admDone($('admUlt').checked ? 'Ultra ist im Kampf immer sofort bereit' : 'Ultra wieder normal'); };
+  $('admOff').onclick = () => { const p = Profile.p; p.admin = false; p.adminUltra = false; Profile.save(); show('admin', false); updateWallet(); toast('Admin-Modus aus. Mit dem Code kannst du ihn wieder einschalten.'); };
+  $('admClose').onclick = () => { show('admin', false); Audio.play('back'); };
+  $('btnAdminOpen').onclick = openAdmin;
   $('codeIn').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') useCode(); });
   function renderShop() {
     const t = Profile.shopToday();
@@ -1654,6 +1680,7 @@
         Engine.step(training ? Object.assign({}, settings, { items: 0 }) : settings);
         for (const f of G.fighters) {
           if (f.trail) Profile.trailFX(f.trail, f, FX, G.frame);
+          if (f.owner && Profile.p.admin && Profile.p.adminUltra) f.cd.ul = 0; // Admin: Ultra sofort wieder bereit
           // Spezial-Attacken zählen (für Aufgaben): Abklingzeit springt hoch = benutzt
           if (f.cd.s1 > (f.pS1 | 0)) f.nSpec = (f.nSpec | 0) + 1; if (f.cd.s2 > (f.pS2 | 0)) f.nSpec = (f.nSpec | 0) + 1;
           f.pS1 = f.cd.s1; f.pS2 = f.cd.s2;
