@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Streamer Fighter – kostenloses Pixel-Kampfspiel</title>
+<meta name="description" content="Streamer Fighter: bis zu vier Pixel-Kämpfer prügeln sich auf schwebenden Inseln. Kostenlos im Browser spielen oder für Windows herunterladen.">
+<link rel="icon" href="icon.png">
+<style>
+@font-face{font-family:"SF Pixel";src:url(play/fonts/press-start-2p-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"SF Body";src:url(play/fonts/chakra-petch-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"SF Body";src:url(play/fonts/chakra-petch-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{color-scheme:dark;--bg:#120a2e;--panel:#1d1242;--panel2:#2a1a5c;--ink:#fff6e8;--dim:#c4b6ea;--sun:#ff7a3d;--gold:#ffe14a;--pink:#ff5fb4;--cyan:#4af0ff;--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "SF Body",system-ui,sans-serif}
+a{color:var(--cyan)}
+.px{font-family:"SF Pixel",monospace;font-weight:400}
+.wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+/* Kopf */
+.hero{position:relative;min-height:min(100vh,900px);display:flex;align-items:center;overflow:hidden}
+#sky{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+.hero .wrap{position:relative;text-align:center;padding-top:40px;padding-bottom:60px}
+.logo{margin:0;line-height:1.05;font-size:clamp(34px,8vw,92px);color:var(--gold);text-shadow:4px 4px 0 #ff3d7a,8px 8px 0 #1a0b2e}
+.logo span{display:block;color:#fff;font-size:.55em;margin-top:14px;text-shadow:3px 3px 0 #2fa04a,6px 6px 0 #1a0b2e}
+.tag{font-size:clamp(17px,2.4vw,22px);font-weight:700;margin:26px auto 30px;max-width:640px;text-shadow:0 2px 0 #1a0b2e;background:rgba(14,8,32,.55);padding:8px 16px;border-radius:8px;display:inline-block}
+.btns{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:10px;text-decoration:none;border:0;border-radius:6px;cursor:pointer;font-family:"SF Pixel",monospace;font-size:clamp(12px,1.6vw,15px);padding:20px 26px;box-shadow:0 5px 0 rgba(0,0,0,.45);transition:transform .12s}
+.btn:hover{transform:translateY(-2px)}.btn:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.45)}
+.btn.play{background:var(--sun);color:#1a0b2e;animation:pulse 1.6s ease-in-out infinite}
+.btn.dl{background:#fff6e8;color:#1a0b2e}
+.btn:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(255,122,61,.25),0 5px 0 rgba(0,0,0,.45)}}
+.small{font-size:14px;color:var(--dim);margin-top:14px}.hero .small{color:#fff;background:rgba(14,8,32,.6);display:inline-block;padding:4px 12px;border-radius:6px}
+.free{display:inline-block;margin-top:18px;background:#2fa04a;color:#fff;font-weight:700;padding:4px 12px;border-radius:4px;font-size:14px}
+/* Abschnitte */
+section{padding:70px 0}
+h2{font-family:"SF Pixel",monospace;font-weight:400;color:var(--gold);font-size:clamp(18px,3vw,26px);text-align:center;margin:0 0 12px;text-shadow:3px 3px 0 #1a0b2e}
+.lead{text-align:center;color:var(--dim);max-width:640px;margin:0 auto 36px}
+/* Live-Vorschau im Stream-Look */
+.stream{max-width:960px;margin:0 auto;background:#0a0714;border-radius:10px;padding:12px;box-shadow:0 0 0 2px var(--line),0 20px 60px rgba(255,95,180,.18)}
+.screen{position:relative;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:#1d0f45}
+.screen iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+.ov{position:absolute;display:flex;gap:8px;align-items:center;font-weight:700;font-size:13px}
+.ov.tl{top:10px;left:10px}
+.live{background:#e11d3f;color:#fff;font-family:"SF Pixel",monospace;font-size:10px;padding:6px 8px;border-radius:3px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{background:#a8142d}}
+.views{background:rgba(14,8,32,.8);padding:4px 10px;border-radius:3px}
+.chat{position:absolute;right:10px;top:10px;bottom:10px;width:min(30%,220px);background:rgba(14,8,32,.72);border-radius:4px;padding:8px;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;overflow:hidden;font-size:12.5px;line-height:1.3}
+.chat p{margin:0;animation:in .35s ease-out}.chat b{margin-right:4px}
+@keyframes in{from{transform:translateX(30px);opacity:0}}
+.sbar{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 6px 2px;font-size:14px;color:var(--dim)}
+.sbar .px{color:var(--gold);font-size:12px}
+@media(max-width:620px){.chat{display:none}}
+/* Funktionen */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:8px;padding:18px 18px 16px}
+.card .ico{font-size:30px;line-height:1}
+.card h3{margin:10px 0 6px;font-size:18px}
+.card p{margin:0;color:var(--dim);font-size:15.5px}
+/* Steuerung */
+.ctrl{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+table{width:100%;border-collapse:collapse;font-size:15.5px}
+td{padding:7px 4px;border-bottom:1px solid var(--line)}td:first-child{color:var(--dim)}
+kbd{display:inline-block;min-width:26px;text-align:center;background:#0f0826;border:2px solid var(--line);border-bottom-width:4px;border-radius:5px;padding:1px 7px;font:13px "SF Pixel",monospace;margin:1px}
+/* Download */
+.dlbox{max-width:720px;margin:0 auto;background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:26px;text-align:center}
+.dlbox ol{text-align:left;max-width:520px;margin:20px auto 0;color:var(--dim)}
+.dlbox li{margin:6px 0}
+#dlNote{margin-top:14px;color:var(--gold);font-weight:700}
+footer{padding:40px 0 60px;text-align:center;color:var(--dim);font-size:14px;border-top:1px solid var(--line)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <h1 class="logo px">STREAMER<span>FIGHTER</span></h1>
+    <p class="tag">Vier Streamer. Eine Insel. Nur einer bleibt live.</p>
+    <div class="btns">
+      <a class="btn play" href="play/index.html">&#9654; Im Browser spielen</a>
+      <a class="btn dl" id="btnDl" href="#download">&#9660; Für Windows herunterladen</a>
+    </div>
+    <div><span class="free">100 % kostenlos · keine Käufe mit echtem Geld</span></div>
+    <div><p class="small">Läuft am PC, auf dem Handy und mit Controller.</p></div>
+  </div>
+</header>
+
+<main>
+  <section id="trailer">
+    <div class="wrap">
+      <h2>Jetzt live</h2>
+      <p class="lead">Echte Kämpfe aus dem Spiel, gerade eben gestartet – vier Computer-Gegner zeigen, wie es aussieht.</p>
+      <div class="stream">
+        <div class="screen">
+          <iframe id="demo" title="Vorschau: Computer-Kampf aus dem Spiel" loading="lazy" tabindex="-1"></iframe>
+          <div class="ov tl"><span class="live">LIVE</span><span class="views" id="views">0 Zuschauer</span></div>
+          <div class="chat" id="chat" aria-hidden="true"></div>
+        </div>
+        <div class="sbar"><span class="px">STREAMER FIGHTER</span><span>Kampf um die Insel · 4 Kämpfer · Zufalls-Welt</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <h2>Was dich erwartet</h2>
+      <p class="lead">Ein schnelles Party-Kampfspiel mit Pixel-Figuren. Wer zu oft von der Insel fliegt, ist raus.</p>
+      <div class="grid">
+        <div class="card"><div class="ico">&#127965;&#65039;</div><h3>Schwebende Inseln</h3><p>Bis zu vier Kämpfer auf wechselnden Welten im Sonnenuntergang. Schubs alle von der Insel!</p></div>
+        <div class="card"><div class="ico">&#9889;</div><h3>Kräfte und Ultra</h3><p>Zwei Spezial-Attacken, ein Schild und ein Ultra-Angriff – mit Abklingzeit-Rädern im Bild.</p></div>
+        <div class="card"><div class="ico">&#127881;</div><h3>Online mit Freunden</h3><p>Party per Code erstellen, Freunde einladen und zusammen kämpfen. Mit Emotes und Chat-Raids.</p></div>
+        <div class="card"><div class="ico">&#127919;</div><h3>Aufgaben und Herausforderungen</h3><p>Tägliche und wöchentliche Aufgaben, große Herausforderungen bis 1.500 Münzen, Erfolge und Spieler-Level.</p></div>
+        <div class="card"><div class="ico">&#128722;</div><h3>Fairer Shop</h3><p>Neue Kräfte, Hüte, Spuren und Emotes – alles nur mit Münzen, die du im Spiel verdienst.</p></div>
+        <div class="card"><div class="ico">&#129354;</div><h3>Training</h3><p>Übe Combos gegen einen Dummy, mit Schadenszahlen und Combo-Zähler.</p></div>
+        <div class="card"><div class="ico">&#127915;</div><h3>Battle Pass</h3><p>30 Stufen voller Belohnungen. Die Premium-Seite schaltest du mit Spiel-Münzen frei.</p></div>
+        <div class="card"><div class="ico">&#127918;</div><h3>Überall spielbar</h3><p>Tastatur, Maus, Controller oder Touch – zu zweit an einem PC oder alleine gegen den Computer.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="steuerung">
+    <div class="wrap">
+      <h2>Steuerung</h2>
+      <p class="lead">Alle Tasten kannst du im Spiel unter Einstellungen ändern.</p>
+      <div class="ctrl">
+        <div class="card"><h3>Spieler 1 (Tastatur)</h3><table>
+          <tr><td>Laufen</td><td><kbd>A</kbd> <kbd>D</kbd></td></tr>
+          <tr><td>Springen</td><td><kbd>W</kbd> oder <kbd>Leer</kbd></td></tr>
+          <tr><td>Angriff</td><td><kbd>J</kbd> oder <kbd>F</kbd></td></tr>
+          <tr><td>Spezial 1 / 2</td><td><kbd>K</kbd> / <kbd>U</kbd></td></tr>
+          <tr><td>Schild</td><td><kbd>L</kbd> oder <kbd>Shift</kbd></td></tr>
+          <tr><td>Ultra</td><td><kbd>O</kbd> oder <kbd>R</kbd></td></tr>
+          <tr><td>Emotes</td><td><kbd>1</kbd> bis <kbd>4</kbd></td></tr>
+        </table></div>
+        <div class="card"><h3>Spieler 2 (Tastatur)</h3><table>
+          <tr><td>Laufen / Springen</td><td><kbd>&larr;</kbd> <kbd>&rarr;</kbd> <kbd>&uarr;</kbd></td></tr>
+          <tr><td>Angriff</td><td><kbd>Num 1</kbd></td></tr>
+          <tr><td>Spezial 1 / 2</td><td><kbd>Num 2</kbd> / <kbd>Num 4</kbd></td></tr>
+          <tr><td>Schild</td><td><kbd>Num 3</kbd></td></tr>
+          <tr><td>Ultra</td><td><kbd>Num 5</kbd></td></tr>
+        </table></div>
+        <div class="card"><h3>Controller und Handy</h3><p>Controller einstecken und loslegen. Auf dem Handy gibt es einen Stick und Tasten auf dem Bildschirm – am besten quer halten.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="download">
+    <div class="wrap">
+      <h2>Herunterladen</h2>
+      <div class="dlbox">
+        <p>Die Windows-Version läuft ohne Internet und ohne Browser. Größe: ca. 150 MB.</p>
+        <a class="btn dl" id="btnDl2" href="#download">&#9660; Für Windows herunterladen</a>
+        <p id="dlNote" hidden>Der Download wird gerade eingerichtet. Bis dahin kannst du im Browser spielen.</p>
+        <ol>
+          <li>ZIP-Datei herunterladen und entpacken (Rechtsklick → „Alle extrahieren“).</li>
+          <li>Im Ordner <b>Streamer Fighter.exe</b> doppelklicken.</li>
+          <li>Wenn Windows „Der Computer wurde geschützt“ zeigt: auf <b>Weitere Informationen</b> und dann <b>Trotzdem ausführen</b> klicken. Das kommt, weil das Spiel neu ist und noch kein Zertifikat hat.</li>
+        </ol>
+        <p class="small">Lieber gleich loslegen? <a href="play/index.html">Im Browser spielen</a> – kein Download nötig.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="px" style="color:var(--gold);font-size:12px">STREAMER FIGHTER</p>
+    <p>Alle Figuren sind frei erfunden. Kostenlos, ohne Werbung, ohne Käufe mit echtem Geld.</p>
+  </div>
+</footer>
+
+<script>
+// Hier nach dem Hochladen auf GitHub den Benutzernamen eintragen, dann zeigen die Download-Knöpfe auf die neueste Version.
+const GITHUB_USER = '6trb5fsbgv-a11y';
+const REPO = 'streamer-fighter';
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---------- Download-Knöpfe ----------
+  const url = GITHUB_USER ? 'https://github.com/' + GITHUB_USER + '/' + REPO + '/releases/latest/download/Streamer-Fighter-Windows.zip' : '';
+  ['btnDl', 'btnDl2'].forEach(id => {
+    const b = $(id);
+    if (url) b.href = url;
+    else if (id === 'btnDl2') b.addEventListener('click', e => { e.preventDefault(); $('dlNote').hidden = false; });
+  });
+
+  // ---------- Himmel mit Stadt und Wolken ----------
+  const cv = $('sky'), ctx = cv.getContext('2d');
+  let W = 0, H = 0;
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const cols = ['#ffe14a', '#ffb02e', '#4af0ff', '#ff9ac8'];
+  const city = []; for (let x = -20; x < 1700;) { const w = 60 + rnd() * 80, h = 120 + rnd() * 260, wins = []; for (let r = 0; r < (h - 30) / 30; r++) for (let c = 0; c < (w - 14) / 20; c++) if (rnd() < 0.42) wins.push([c, r | 0, cols[(rnd() * 4) | 0]]); city.push({ x, w, h, col: ['#2a1a5c', '#33206b', '#241550', '#3a2470'][(rnd() * 4) | 0], wins }); x += w + 6 + rnd() * 12; }
+  const clouds = []; for (let i = 0; i < 9; i++) clouds.push({ x: rnd() * 1800, y: 40 + rnd() * 260, s: 0.6 + rnd() * 0.9, v: 8 + rnd() * 18 });
+  function size() { const d = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); }
+  addEventListener('resize', size); size();
+  function cloud(x, y, s) {
+    ctx.fillStyle = 'rgba(255,246,255,.85)'; ctx.fillRect(x - 70 * s, y - 12 * s, 140 * s, 34 * s); ctx.fillRect(x - 42 * s, y - 36 * s, 84 * s, 26 * s); ctx.fillRect(x - 8 * s, y - 52 * s, 44 * s, 18 * s);
+    ctx.fillStyle = 'rgba(226,212,255,.85)'; ctx.fillRect(x - 70 * s, y + 14 * s, 140 * s, 8 * s);
+  }
+  function draw(now) {
+    const t = now / 1000, g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#1d0f45'); g.addColorStop(0.55, '#7a2a7a'); g.addColorStop(0.85, '#ff7a3d'); g.addColorStop(1, '#ffc35a');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#ffe680'; ctx.beginPath(); ctx.arc(W / 2, H - 120, Math.min(160, W * 0.16), 0, Math.PI * 2); ctx.fill();
+    clouds.forEach(c => cloud(((c.x + t * c.v) % (W + 300)) - 150, c.y, c.s));
+    const sc = Math.max(0.6, Math.min(1.1, W / 1400)), off = (W - 1700 * sc) / 2;
+    ctx.save(); ctx.translate(off, H); ctx.scale(sc, sc);
+    for (const b of city) { ctx.fillStyle = b.col; ctx.fillRect(b.x, -b.h, b.w, b.h); for (const [c, r, col] of b.wins) { ctx.fillStyle = col; ctx.fillRect(b.x + 9 + c * 20, -b.h + 16 + r * 30, 11, 16); } }
+    ctx.restore();
+    ctx.fillStyle = 'rgba(18,10,46,.35)'; ctx.fillRect(0, 0, W, H);
+    if (!reduce) requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+
+  // ---------- Live-Vorschau: das echte Spiel im Vorschau-Modus ----------
+  const demo = $('demo');
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { demo.src = 'play/index.html#demo'; io.disconnect(); } }, { rootMargin: '300px' }) : null;
+  if (io) io.observe(demo); else demo.src = 'play/index.html#demo';
+
+  // Zuschauer und Chat
+  let views = 0; const target = 2431 + ((Math.random() * 900) | 0);
+  const CHAT = [['PixelLama', '#7ad0ff', 'STREAM STARTET!!'], ['KeksBoss', '#ffe14a', 'Erster!'], ['NudelHase', '#8aff8a', 'Hype hype hype'], ['TurboToast', '#ff9de0', 'Wer gewinnt heute?'], ['WolkeTV', '#c0a0ff', 'Der Ultra war krass'], ['GlitzerNinja', '#ffb36a', 'LETS GOOO'], ['Brezel99', '#6affe0', 'Ab ins Wasser mit dem'], ['SchokoBlitz', '#ff8080', 'GG'], ['MondKatze', '#a0c8ff', 'Raid incoming!'], ['Kaktus7', '#b0ff7a', 'Wie macht man den Schild?'], ['LavaLeo', '#ffcc66', 'Combo!!!'], ['Zuckerwatte', '#ffb0e0', 'Hallo aus Wien']];
+  let ci = 0; const chat = $('chat');
+  function tickChat() {
+    const [u, c, m] = CHAT[ci++ % CHAT.length], p = document.createElement('p'), b = document.createElement('b');
+    b.style.color = c; b.textContent = u + ':'; p.append(b, m); chat.appendChild(p);
+    while (chat.children.length > 14) chat.firstChild.remove();
+  }
+  setInterval(() => { views += Math.max(1, Math.round((target - views) * 0.08)) + ((Math.random() * 7) | 0) - 3; views = Math.max(0, views); $('views').textContent = views.toLocaleString('de-DE') + ' Zuschauer'; }, 400);
+  if (!reduce) setInterval(tickChat, 1300); for (let i = 0; i < 5; i++) tickChat();
+})();
+</script>
+</body>
+</html>
