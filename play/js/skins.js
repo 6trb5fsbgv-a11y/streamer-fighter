@@ -280,12 +280,17 @@ window.SF = window.SF || {};
       im.src = url;
     });
   }
+  // Schmale Arme (Alex-Modell) erkennen: beim schmalen Skin ist diese Spalte am rechten Arm durchsichtig
+  function isSlim(im) {
+    try { if (im.naturalHeight !== 64) return false; const c = document.createElement('canvas'); c.width = 64; c.height = 64; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+      return x.getImageData(54, 20, 2, 12).data.filter((v, i) => i % 4 === 3).every(a => a === 0); } catch (e) { return false; }
+  }
   async function skinFromName(name) {
     name = encodeURIComponent(name.trim());
     const urls = ['https://mc-heads.net/skin/' + name, 'https://minotar.net/skin/' + name];
     for (const u of urls) {
       for (const cors of [true, false]) {
-        try { const im = await loadImage(u, cors); if (im.naturalWidth === 64) return makeSkin(im); } catch (e) { /* nächster Versuch */ }
+        try { const im = await loadImage(u, cors); if (im.naturalWidth === 64) return makeSkin(im, { slim: isSlim(im) }); } catch (e) { /* nächster Versuch */ }
       }
     }
     throw new Error('Skin nicht gefunden');
@@ -301,5 +306,5 @@ window.SF = window.SF || {};
     });
   }
 
-  SF.Skins = { PARTS, paintHuman, makeSkin, drawFigure, drawHead, skinFromName, skinFromFile };
+  SF.Skins = { PARTS, paintHuman, makeSkin, drawFigure, drawHead, skinFromName, skinFromFile, isSlim };
 })(window.SF);

@@ -59,7 +59,7 @@ window.SF = window.SF || {};
     this.shieldHP = this.sh().max; this.inv = first ? 0 : 999; this.fastfall = false; this.sideB = false; this.airdodge = false;
     this.ledge = null; this.ledgeCD = 0; this.item = null; this.lastHit = -1; this.lastHitT = 0; this.counter = 0; this.flash = 0; this.dmgShake = 0;
     this.trail = 0; this.dropT = 0; this.respawnT = 0; this.landLag = 0; this.invisible = false; this.held = 0;
-    if (!first) { this.damage = 0; this.x = 0; this.y = 640; this.respawnT = 200; this.flipT = 0; } // fliegt von unten zurück (wie im Menü-Hintergrund)
+    this.raidMarked = false; if (!first) { this.damage = 0; this.x = 0; this.y = 640; this.respawnT = 200; this.flipT = 0; } // fliegt von unten zurück (wie im Menü-Hintergrund)
   };
 
   FP.pressed = function (k) { return this.in[k] && !this.pin[k]; };
@@ -117,6 +117,7 @@ window.SF = window.SF || {};
     if (this.hype >= 100 && this.actionable() && ((this.pressed('special') && (i.shield || this.pressed('attack'))) || this.raidReq)) {
       this.raidReq = false; this.startRaid(); return;
     }
+    if (this.autoRaid > 0) { this.autoRaid--; if (this.raidReq) this.hype = 100; }
     if (this.hype < 100) this.raidReq = false;
 
     switch (this.state) {
@@ -526,6 +527,11 @@ window.SF = window.SF || {};
     const lag = Math.min(18, Math.round(4 + dmg * 0.55));
     t.hitlag = lag; if (att && !opts.noAttLag) att.hitlag = lag;
     if (att && att !== t) { t.lastHit = att.idx; t.lastHitT = G.frame; att.dealt += dmg; att.hype = Math.min(100, att.hype + dmg * 0.75); }
+    // Ab 110 % Schaden beim Gegner: automatischer Raid (einmal pro Leben des Gegners)
+    if (att && att !== t && att.alive() && t.damage >= 110 && !t.raidMarked && !opts.noRaid) {
+      t.raidMarked = true; att.hype = 100; att.raidReq = true; att.autoRaid = 90;
+      FX.text(att.x, att.y - 150, 'RAID!', '#ff5fb4', 26, 70); A('hype');
+    }
     t.hype = Math.min(100, t.hype + dmg * 0.3);
     const power = Math.min(10, kb / 3);
     FX.spark(hx, hy, Math.atan2(vy, vx), att ? att.color : '#fff', power);
@@ -673,7 +679,7 @@ window.SF = window.SF || {};
     Cam.flash = 0.7; Cam.flashCol = this.color; Cam.punch = 0.2;
     const d = this.dir;
     const crowd = Array.from({ length: 34 }, (_, i) => ({ dx: -i * 26 - Math.random() * 30, dy: -Math.random() * 380, ph: Math.random() * 6, col: ['#ff5f8a', '#5fd1ff', '#ffe14a', '#8aff5f', '#c07cff', '#ff9d4a', '#ffffff'][i % 7], head: ['#f0b88a', '#c88a5a', '#8a5a3a', '#f3d2b0'][i % 4], sign: i % 5 === 0 ? ['W', 'GG', 'POG', '<3', 'HYPE'][(i / 5) % 5 | 0] : null }));
-    G.raids.push({ owner: this, dir: d, x: d > 0 ? Stage.main.x0 - 500 : Stage.main.x1 + 500, t: 0, crowd, caught: new Map() });
+    G.raids.push({ owner: this, dir: d, x: d > 0 ? Stage.main.x0 - 500 : Stage.main.x1 + 500, t: 0, crowd, caught: new Map(), passed: new Set() });
     emit('raid', { f: this });
   };
   function updateRaids() {
@@ -683,7 +689,15 @@ window.SF = window.SF || {};
       for (const t of G.fighters) {
         if (t === R.owner || !t.alive() || t.state === 'respawn') continue;
         const c = R.caught.get(t);
-        if (!c && Math.abs(t.x - R.x) < 70 && t.y > -520 && t.y < 140 && !t.dodgeInv) { R.caught.set(t, { n: 0 }); t.inv = 0; }
+        if (!c && !R.passed.has(t) && Math.abs(t.x - R.x) < 70 && t.y > -520 && t.y < 140 && !t.dodgeInv) {
+          if (t.state === 'shield') { // Schild gegen Raid
+            R.passed.add(t);
+            if (t.t <= 12) { t.inv = Math.max(t.inv, 20); FX.text(t.x, t.y - 140, 'AUSGEWICHEN!', '#5ff0ff', 22, 60); FX.burst(t.x, t.y - 50, '#5ff0ff', 18, 5, 8, 26); A('select'); }
+            else { t.shieldHP = Math.max(0, t.shieldHP - 25); t.damage += 6; t.dmgShake = 8; t.vx = R.dir * 6; FX.text(t.x, t.y - 140, 'GEBLOCKT!', '#ffe14a', 20, 55); A('hit', 0.4); }
+            continue;
+          }
+          R.caught.set(t, { n: 0 }); t.inv = 0;
+        }
         if (c) {
           c.n++;
           t.x += (R.x + R.dir * 10 - t.x) * 0.5; t.y += ((Math.min(t.y, -40)) - t.y) * 0.2; t.vx = 0; t.vy = 0; t.ground = null; t.leaveLedge();
