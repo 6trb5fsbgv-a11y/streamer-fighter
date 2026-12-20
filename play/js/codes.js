@@ -28,7 +28,7 @@ window.SF = window.SF || {};
     // Titel-Codes: geben einen Titel neben dem Namen (bleibt für immer). Zum Abschalten später: off: true setzen.
     { h: '1cad556e48d33df2f10d0d65085bdc0cea13b3ba68a45d7de26a190a8b6a5b58', coins: 0, title: 'OG', until: '', off: false, note: 'OG-Titel' },
     // Admin-Code: macht das Profil für immer zum Admin (pro Profil nur einmal einlösbar, geheim halten!)
-    { h: '1e53cef3f337b23df8d9f9e3c5e574116e03bde2e1ae9937d1394c69500ed5de', coins: 0, admin: true, until: '', note: 'Admin-Code' }
+    { h: '1e53cef3f337b23df8d9f9e3c5e574116e03bde2e1ae9937d1394c69500ed5de', coins: 0, admin: true, off: true, until: '', note: 'Admin-Code (abgeschaltet, schon vergeben)' }
   ];
 
   const norm = s => String(s || '').toUpperCase().replace(/[^A-Z0-9ÄÖÜ]/g, '').slice(0, 32);
@@ -43,7 +43,8 @@ window.SF = window.SF || {};
     if (!(window.crypto && crypto.subtle)) return { ok: false, msg: 'Codes gehen in diesem Browser leider nicht.' };
     const h = await sha('sf:' + code), c = CODES.find(k => k.h === h);
     if (!c) return { ok: false, msg: 'Diesen Code gibt es nicht. Schau nochmal genau hin!' };
-    if (c.off) return { ok: false, msg: 'Diesen Code gibt es leider nicht mehr.' };
+    if (c.admin && SF.Profile.p.admin) return { ok: false, msg: 'Du bist schon Admin! Das Admin-Menü findest du unter Einstellungen.' };
+    if (c.off) return { ok: false, msg: c.admin ? 'Dieser Code ist limitiert und schon vergeben.' : 'Diesen Code gibt es leider nicht mehr.' };
     const p = SF.Profile.p; if (!p.codes || typeof p.codes !== 'object') p.codes = {};
     if (p.codes[h] || (c.admin && p.admin)) return { ok: false, msg: c.admin ? 'Du bist schon Admin! Das Admin-Menü findest du unter Einstellungen.' : 'Diesen Code hast du schon eingelöst.' };
     if (c.admin) { p.codes[h] = Date.now(); p.admin = true; p.adminEver = true; SF.Profile.save(); return { ok: true, coins: 0, admin: true }; }
