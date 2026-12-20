@@ -49,7 +49,23 @@ select,input[type=text]{background:#0f0826;border:2px solid var(--line);border-r
 .rank{font-weight:700;padding:1px 8px;border-radius:4px;background:#1a0b2e;border:2px solid currentColor;font-size:13px}.rankb{font-weight:700;margin-left:6px;font-size:12px}
 #codeIn{text-transform:uppercase;letter-spacing:2px;font-family:"Press Start 2P","SF Pixel",monospace;font-size:14px;min-width:220px;-webkit-user-select:text;user-select:text}
 .adminb{display:inline-block;background:#ff3b3b;color:#fff;font-size:10px;padding:2px 6px;border-radius:4px;letter-spacing:1px;vertical-align:middle;box-shadow:0 0 8px #ff3b3b}
+#saveTxt{width:100%;font-family:monospace;font-size:11px;background:var(--panel2);color:var(--ink);border:2px solid var(--line);border-radius:6px;padding:6px;word-break:break-all;-webkit-user-select:text;user-select:text}
+.filebtn{display:inline-block;padding:8px 12px;border:2px solid var(--line);border-radius:6px;cursor:pointer;background:var(--panel2)}
+#btnPfReset,#btnResetGo{border-color:#ff5050;color:#ff8080}
 #codeSt.ok{color:#5df08a;font-weight:700}#codeSt.bad{color:#ff8080;font-weight:700}
+.keyw{color:#ffd84a;margin-right:6px}.keyico{width:26px;height:13px;vertical-align:middle;margin-right:4px}.keyw.glow{animation:kglow 1s ease-in-out infinite alternate}
+@keyframes kglow{to{filter:drop-shadow(0 0 6px #ffd84a)}}
+.adminb.og{background:#7a3cff;box-shadow:0 0 8px #7a3cff}
+.keyfx{width:220px;height:160px;display:flex;align-items:center;justify-content:center;position:relative}
+.keyfx::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,#ffd84a88,transparent 65%);animation:kburst 1.6s ease-in-out infinite}
+.bigkey{width:180px;height:90px;color:#ffd84a;filter:drop-shadow(0 0 10px #ffb000);animation:kin .9s cubic-bezier(.2,1.6,.4,1) both,kspin 2.4s ease-in-out .9s infinite;position:relative}
+.keyfx.got .bigkey,.unlockpic.got{animation:kgot .8s ease-in forwards}
+@keyframes kin{from{transform:translateY(-120px) scale(.2) rotate(-200deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes kspin{50%{transform:rotate(-8deg) scale(1.06)}}
+@keyframes kburst{50%{transform:scale(1.15);opacity:.6}}
+@keyframes kgot{to{transform:scale(1.6) translateY(-40px);opacity:0;filter:brightness(3)}}
+.unlockpic{width:140px;height:140px;background:linear-gradient(#2a1a5c,#1d1242);border-radius:6px}
+@media (prefers-reduced-motion:reduce){.bigkey,.keyfx::before,.keyw.glow{animation:none}}
 .pickcards{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:14px 0}
 .pickcards button{background:var(--panel2);border:3px solid var(--line);border-radius:8px;padding:10px 10px 12px;width:170px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:var(--ink)}
 .pickcards button:hover,.pickcards button:focus-visible{border-color:var(--gold);transform:translateY(-3px)}
@@ -253,7 +269,7 @@ body.demo>*:not(#cv){display:none!important}
 </div>
 
 <section id="title" class="screen">
-  <div class="topbar"><span class="me" id="tMe">Spieler</span><span class="plv" id="tPlv">Lv. 1</span><span class="rank" id="tRank">Bronze</span><span class="lvl" id="tLvl">Pass 0</span><span class="wallet"><i class="coin"></i><b class="coins">0</b></span></div>
+  <div class="topbar"><span class="me" id="tMe">Spieler</span><span class="plv" id="tPlv">Lv. 1</span><span class="rank" id="tRank">Bronze</span><span class="lvl" id="tLvl">Pass 0</span><span class="wallet keyw" id="tKeyW" title="Schlüssel: alle 5 Level einen, damit schaltest du Skins frei"><svg viewBox="0 0 64 32" class="keyico" aria-hidden="true"><circle cx="14" cy="16" r="10" fill="none" stroke="currentColor" stroke-width="6"/><rect x="24" y="13" width="36" height="6" fill="currentColor"/><rect x="48" y="19" width="5" height="9" fill="currentColor"/></svg><b id="tKeys">0</b></span><span class="wallet"><i class="coin"></i><b class="coins">0</b></span></div>
   <h1 class="logo">STREAMER<span>FIGHTER</span></h1>
   <p class="tagline">Vier Streamer. Sieben Welten. Nur einer bleibt live.</p>
   <div class="row">
@@ -427,8 +443,17 @@ body.demo>*:not(#cv){display:none!important}
     <p class="note left">Name, Land und Titel stehen in den Ranglisten und sind für alle sichtbar. Nimm nicht deinen echten Namen.</p>
     <div class="stats" id="pfStats"></div>
     <p class="note left" id="pfRank"></p>
-    <p class="note left">Konto: Dein Spielstand wird auf diesem Gerät gespeichert. Anmelden per E-Mail (zum Spielen auf mehreren Geräten) kommt später.</p>
-    <div class="row left"><button id="btnAdminOpen" hidden>Admin-Menü</button><button id="btnPfReset">Profil zurücksetzen</button><span class="status" id="pfStatus"></span></div>
+    <p class="note left">Konto: Dein Spielstand wird auf diesem Gerät gespeichert. Mit „Spielstand sichern“ bekommst du einen Code oder eine Datei. Damit holst du deinen Account auf jedes Gerät zurück. Anmelden per E-Mail kommt später.</p>
+    <div class="row left"><button id="btnSaveOut">Spielstand sichern</button><button id="btnSaveIn">Spielstand laden</button><button id="btnAdminOpen" hidden>Admin-Menü</button><span class="status" id="pfStatus"></span></div>
+    <div id="saveBox" hidden>
+      <textarea id="saveTxt" rows="3" spellcheck="false" aria-label="Spielstand-Code" placeholder="Spielstand-Code hier einfügen"></textarea>
+      <div class="row left"><button id="btnSaveCopy">Kopieren</button><button id="btnSaveFile">Als Datei speichern</button><button id="btnSaveLoad" class="primary">Laden</button><label class="filebtn">Datei öffnen<input type="file" id="saveFile" accept=".txt,.sfsave,text/plain" hidden></label></div>
+    </div>
+    <div class="row left dz"><button id="btnPfReset">Account zurücksetzen</button></div>
+    <div id="resetBox" hidden>
+      <p class="note left">Alles wird gelöscht: Level, Münzen, Skins, Schlüssel, Spind. Tippe <b>LÖSCHEN</b> ein, um neu anzufangen.</p>
+      <div class="row left"><input type="text" id="resetIn" maxlength="10" placeholder="LÖSCHEN" autocomplete="off"><label class="chk" id="resetKeepL"><input type="checkbox" id="resetKeep" checked> Admin und Titel behalten</label><button id="btnResetGo">Neu anfangen</button><button id="btnResetNo">Abbrechen</button></div>
+    </div>
   </div>
   <div class="panel" id="sKeys" hidden>
     <div class="row left"><label>Belegung für <select id="kbWho"><option value="kb1">Tastatur 1 (P1)</option><option value="kb2">Tastatur 2 (P2)</option></select></label><button id="btnKeysReset">Standard wiederherstellen</button></div>
@@ -552,10 +577,10 @@ body.demo>*:not(#cv){display:none!important}
 
 <section id="pick" class="screen dialog" hidden>
   <div class="box">
-    <h2>Wähle deinen Kämpfer</h2>
+    <h2 id="pickH">Neuer Schlüssel!</h2>
     <p class="note" id="pickNote"></p>
     <div class="pickcards" id="pickCards"></div>
-    <div class="row right"><button id="btnPickLater">Später</button></div>
+    <div class="row right"><button id="btnPickLater">Später</button><button class="primary" id="btnPickOk">Einfordern</button></div>
   </div>
 </section>
 

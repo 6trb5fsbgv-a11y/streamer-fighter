@@ -14,6 +14,8 @@ window.SF = window.SF || {};
     { h: '6b53ddae005d311ef3d9c109b3189c225287a8092418fa202ae21421a64ab164', coins: 1000, until: '', note: '1.000 Münzen' },
     { h: 'f2b95ba945aa85c0a434e084bfec73cfbbff3e52c6030cc718ff2dc0ce297c37', coins: 2500, until: '', note: '2.500 Münzen' },
     { h: 'e7bbca69346b7db011746ec876ade961e9ef46c316cbbe08d318c809faa594bc', coins: 5000, until: '', note: '5.000 Münzen' },
+    // Titel-Codes: geben einen Titel neben dem Namen (bleibt für immer). Zum Abschalten später: off: true setzen.
+    { h: '1cad556e48d33df2f10d0d65085bdc0cea13b3ba68a45d7de26a190a8b6a5b58', coins: 0, title: 'OG', until: '', off: false, note: 'OG-Titel' },
     // Admin-Code: macht das Profil für immer zum Admin (pro Profil nur einmal einlösbar, geheim halten!)
     { h: '1e53cef3f337b23df8d9f9e3c5e574116e03bde2e1ae9937d1394c69500ed5de', coins: 0, admin: true, until: '', note: 'Admin-Code' }
   ];
@@ -26,17 +28,19 @@ window.SF = window.SF || {};
   // Ergebnis: { ok: true, coins } oder { ok: false, msg }
   async function redeem(input) {
     const code = norm(input);
-    if (code.length < 3) return { ok: false, msg: 'Bitte gib einen Code ein.' };
+    if (code.length < 2) return { ok: false, msg: 'Bitte gib einen Code ein.' };
     if (!(window.crypto && crypto.subtle)) return { ok: false, msg: 'Codes gehen in diesem Browser leider nicht.' };
     const h = await sha('sf:' + code), c = CODES.find(k => k.h === h);
     if (!c) return { ok: false, msg: 'Diesen Code gibt es nicht. Schau nochmal genau hin!' };
+    if (c.off) return { ok: false, msg: 'Diesen Code gibt es leider nicht mehr.' };
     const p = SF.Profile.p; if (!p.codes || typeof p.codes !== 'object') p.codes = {};
     if (p.codes[h] || (c.admin && p.admin)) return { ok: false, msg: c.admin ? 'Du bist schon Admin! Das Admin-Menü findest du unter Einstellungen.' : 'Diesen Code hast du schon eingelöst.' };
     if (c.admin) { p.codes[h] = Date.now(); p.admin = true; p.adminEver = true; SF.Profile.save(); return { ok: true, coins: 0, admin: true }; }
     if (c.until) { const d = new Date(), today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); if (today > c.until) return { ok: false, msg: 'Dieser Code ist leider abgelaufen.' }; }
     p.codes[h] = Date.now(); p.coins += c.coins;
+    if (c.title) { p.titles = Array.isArray(p.titles) ? p.titles : []; if (!p.titles.includes(c.title)) p.titles.push(c.title); }
     SF.Profile.save();
-    return { ok: true, coins: c.coins };
+    return { ok: true, coins: c.coins, title: c.title || '' };
   }
   SF.Codes = { redeem };
 })(window.SF);

@@ -278,7 +278,8 @@
   function updateWallet() {
     const p = Profile.p;
     document.querySelectorAll('.coins').forEach(el => { el.textContent = p.coins.toLocaleString('de-DE'); });
-    $('tMe').innerHTML = ''; $('tMe').append(p.name); if (p.admin) { const b = document.createElement('span'); b.className = 'adminb'; b.textContent = 'ADMIN'; $('tMe').append(' ', b); } $('btnAdminOpen').hidden = !p.admin; $('tLvl').textContent = 'Pass ' + Profile.tier();
+    $('tMe').innerHTML = ''; $('tMe').append(p.name); badges().forEach(t => { const b = document.createElement('span'); b.className = 'adminb' + (t === 'ADMIN' ? '' : ' og'); b.textContent = t; $('tMe').append(' ', b); });
+    $('tKeys').textContent = p.skinKeys | 0; $('tKeyW').classList.toggle('glow', pendingPicks() > 0); $('btnAdminOpen').hidden = !p.admin; $('tLvl').textContent = 'Pass ' + Profile.tier();
     $('tPlv').textContent = 'Lv. ' + Progress.level();
     const rk = Progress.rank(); $('tRank').textContent = rk.name; $('tRank').style.color = rk.col;
     $('pfRank').textContent = 'Rang: ' + rk.name + ' (' + rk.rp.toLocaleString('de-DE') + ' Punkte)' + (rk.next ? ' – noch ' + rk.need.toLocaleString('de-DE') + ' bis ' + rk.next + '. Punkte gibt es für Siege gegen starke CPUs (Stufe 7–9) und online.' : ' – höchster Rang!');
@@ -667,7 +668,8 @@
   }
   function skinOf(i) { return i < CUSTOM_I ? ALL[i].skinObj : custom.skin; }
 
-  // ---------- Kämpfer freischalten: Start mit einem zufälligen Kämpfer, alle 5 Level 1 von 3 wählen ----------
+  // ---------- Kämpfer freischalten: Start mit einem zufälligen Kämpfer, alle 5 Level 1 Schlüssel ----------
+  // Mit einem Schlüssel schaltet man in der Figurenliste einen beliebigen gesperrten Kämpfer frei.
   const PICK_EVERY = 5;
   const charId = i => ALL[i] && ALL[i].id;
   const isUnlocked = i => i >= CUSTOM_I || !!Profile.p.allChars || (Profile.p.chars || []).includes(charId(i));
@@ -679,11 +681,12 @@
   function unlockInit() {
     const p = Profile.p, ids = ALL.map(c => c.id);
     if (!Array.isArray(p.chars)) {
-      // Bestehende Spielstände: so viele Kämpfer, wie man mit seinem Level schon gewählt hätte
+      // Bestehende Spielstände: so viele Kämpfer, wie man mit seinem Level schon bekommen hätte
       const earned = Math.floor(Progress.level() / PICK_EVERY);
       p.chars = shuffle(ids).slice(0, Math.min(ids.length, 1 + earned)); p.charPicks = earned; p.charOffer = null;
     }
     if (!p.chars.some(id => ids.includes(id))) p.chars.push(ids[(Math.random() * ids.length) | 0]);
+    p.skinKeys = p.skinKeys | 0;
     Profile.save();
   }
   function stepChar(s, d, N) {
@@ -695,32 +698,50 @@
   }
   // Eigene Felder auf einen freigeschalteten Kämpfer stellen
   function fixSlots() { const first = ALL.findIndex((c, i) => isUnlocked(i)); slots.forEach(s => { if (!mayUse(s, s.char)) s.char = first; }); }
-  function pendingPicks() { return lockedIdx().length && !Profile.p.allChars ? Math.max(0, Math.floor(Progress.level() / PICK_EVERY) - (Profile.p.charPicks | 0)) : 0; }
+  // Noch nicht abgeholte Schlüssel
+  function pendingPicks() { return Math.max(0, Math.floor(Progress.level() / PICK_EVERY) - (Profile.p.charPicks | 0)); }
   let pickLater = 0;
   function checkPick() {
     if (!pendingPicks() || isOpen('pick') || Date.now() < pickLater || (SF.Intro && SF.Intro.active)) return;
-    if (!['title', 'select', 'results'].includes(scene) || ['tut', 'daily', 'custom', 'invite', 'join', 'help'].some(isOpen) || PAGES.some(isOpen)) return;
+    if (!['title', 'select', 'results'].includes(scene) || ['tut', 'daily', 'custom', 'invite', 'join', 'help', 'admin'].some(isOpen) || PAGES.some(isOpen)) return;
     openPick();
   }
+  const KEY_SVG = '<svg viewBox="0 0 64 32" class="bigkey" aria-hidden="true"><circle cx="14" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="6"/><rect x="24" y="13" width="36" height="6" fill="currentColor"/><rect x="48" y="19" width="5" height="9" fill="currentColor"/><rect x="56" y="19" width="4" height="7" fill="currentColor"/></svg>';
+  // Schlüssel-Belohnung (alle 5 Level) mit Animation und „Einfordern“
   function openPick() {
-    const p = Profile.p, locked = lockedIdx().map(charId);
-    if (!Array.isArray(p.charOffer) || !p.charOffer.length || p.charOffer.some(id => !locked.includes(id))) { p.charOffer = shuffle(locked).slice(0, 3); Profile.save(); }
-    $('pickNote').textContent = 'Du hast Level ' + ((p.charPicks | 0) + 1) * PICK_EVERY + ' erreicht! Such dir einen neuen Kämpfer aus. Die anderen kannst du später wählen.';
+    const p = Profile.p, n = pendingPicks(), lvl = ((p.charPicks | 0) + n) * PICK_EVERY;
+    $('pickH').textContent = n > 1 ? n + ' neue Schlüssel!' : 'Neuer Schlüssel!';
+    $('pickNote').textContent = 'Du hast Level ' + lvl + ' erreicht! Mit einem Schlüssel schaltest du in der Figurenauswahl einen gesperrten Skin deiner Wahl frei.';
+    const box = $('pickCards'); box.innerHTML = '<div class="keyfx">' + KEY_SVG + '</div>';
+    $('btnPickOk').textContent = 'Einfordern'; $('btnPickOk').hidden = false; $('btnPickLater').textContent = 'Später';
+    $('btnPickOk').onclick = () => {
+      p.charPicks = (p.charPicks | 0) + n; p.skinKeys = (p.skinKeys | 0) + n; Profile.save();
+      box.querySelector('.keyfx').classList.add('got'); Audio.play('hype'); updateWallet();
+      setTimeout(() => { show('pick', false); toast('+' + n + ' Schlüssel! Du hast jetzt ' + p.skinKeys + '.'); if (scene === 'select') renderRoster(); }, 900);
+    };
+    show('pick', true); Audio.play('select'); $('btnPickOk').focus();
+  }
+  // Gesperrten Kämpfer mit einem Schlüssel freischalten
+  function openUnlock(i) {
+    const p = Profile.p;
+    $('pickH').textContent = ALL[i].name + ' freischalten?';
     const box = $('pickCards'); box.textContent = '';
-    p.charOffer.forEach(id => {
-      const i = ALL.findIndex(c => c.id === id); if (i < 0) return;
-      const b = document.createElement('button'), c = document.createElement('canvas'); c.width = c.height = 140; drawPortrait(c, skinOf(i), 4);
-      const n = document.createElement('b'); n.textContent = ALL[i].name; const t = document.createElement('small'); t.textContent = ALL[i].tag || '';
-      b.append(c, n, t);
-      b.onclick = () => {
-        p.chars.push(id); p.charPicks = (p.charPicks | 0) + 1; p.charOffer = null; Profile.save();
-        show('pick', false); Audio.play('hype'); toast(ALL[i].name + ' ist freigeschaltet!');
+    const c = document.createElement('canvas'); c.width = c.height = 140; drawPortrait(c, skinOf(i), 4); c.className = 'unlockpic'; box.appendChild(c);
+    if ((p.skinKeys | 0) > 0) {
+      $('pickNote').textContent = 'Das kostet 1 Schlüssel. Du hast ' + p.skinKeys + '.';
+      $('btnPickOk').textContent = 'Freischalten (1 Schlüssel)'; $('btnPickOk').hidden = false;
+      $('btnPickOk').onclick = () => {
+        p.skinKeys--; p.chars.push(charId(i)); Profile.save(); updateWallet();
+        c.classList.add('got'); Audio.play('hype');
         const own = ownerSlot(); if (own >= 0) slots[own].char = i;
-        if (scene === 'select') { renderRoster(); renderSlots(); }
+        setTimeout(() => { show('pick', false); toast(ALL[i].name + ' ist freigeschaltet!'); if (scene === 'select') { renderRoster(); renderSlots(); } }, 800);
       };
-      box.appendChild(b);
-    });
-    show('pick', true); Audio.play('select'); const f = box.querySelector('button'); if (f) f.focus();
+    } else {
+      $('pickNote').textContent = 'Du hast keinen Schlüssel. Den nächsten bekommst du bei Level ' + nextPickLvl() + '. Als CPU-Gegner kannst du ' + ALL[i].name + ' schon jetzt nehmen.';
+      $('btnPickOk').hidden = true;
+    }
+    $('btnPickLater').textContent = 'Abbrechen';
+    show('pick', true); Audio.play('select');
   }
   $('btnPickLater').onclick = () => { show('pick', false); pickLater = Date.now() + 60000; Audio.play('back'); };
 
@@ -737,15 +758,14 @@
       if (slots[activeSlot].char === i && slots[activeSlot].type !== 'off') card.classList.add('sel');
       const c = document.createElement('canvas'); c.width = 120; c.height = 120; drawPortrait(c, skinOf(i), 3.4);
       const b = document.createElement('b'); b.textContent = isCustom ? custom.name : def.name;
-      const s = document.createElement('small'); s.textContent = isCustom ? 'Skin laden' : locked ? (pendingPicks() ? 'Jetzt wählbar!' : 'ab Level ' + nextPickLvl()) : def.tag;
+      const s = document.createElement('small'); s.textContent = isCustom ? 'Skin laden' : locked ? ((Profile.p.skinKeys | 0) > 0 ? '🔑 Freischalten' : '🔒 Gesperrt') : def.tag;
       const who = document.createElement('div'); who.className = 'who';
       slots.forEach((sl, si) => { if (sl.type !== 'off' && sl.char === i) { const t = document.createElement('i'); t.style.background = SLOT_COLORS[si]; t.textContent = sl.type === 'cpu' ? 'C' + (si + 1) : 'P' + (si + 1); who.appendChild(t); } });
       card.append(c, b, s, who);
       const pick = () => {
         if (isCustom) { openCustom(); return; }
         const sl = slots[activeSlot]; if (sl.type === 'off') sl.type = 'cpu';
-        if (!mayUse(sl, i) && pendingPicks()) { pickLater = 0; openPick(); return; }
-        if (!mayUse(sl, i)) { Audio.play('back'); toast(def.name + ' ist noch gesperrt. Ab Level ' + nextPickLvl() + ' darfst du einen neuen Kämpfer wählen. Als CPU-Gegner geht er schon.'); return; }
+        if (!mayUse(sl, i)) { openUnlock(i); return; }
         sl.char = i; Audio.play('select'); renderRoster(); renderSlots();
       };
       card.addEventListener('click', pick); card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
@@ -1091,9 +1111,30 @@
   });
   $('pfCountry').addEventListener('change', () => { Profile.p.country = $('pfCountry').value; Profile.save(); $('pfStatus').textContent = 'Gespeichert.'; });
   let resetArm = 0;
-  $('btnPfReset').onclick = () => {
-    if (Date.now() - resetArm > 4000) { resetArm = Date.now(); $('pfStatus').textContent = 'Wirklich? Münzen, Spind und Battle Pass sind dann weg. Zum Bestätigen nochmal klicken.'; return; }
-    resetArm = 0; Profile.reset(); unlockInit(); fixSlots(); applyPrefs(); openSettings(); $('pfStatus').textContent = 'Profil zurückgesetzt.';
+  // Account zurücksetzen (mit LÖSCHEN bestätigen)
+  $('btnPfReset').onclick = () => { const p = Profile.p; $('resetBox').hidden = false; $('resetIn').value = ''; $('resetKeepL').hidden = !(p.admin || (p.titles || []).length); $('resetIn').focus(); };
+  $('btnResetNo').onclick = () => { $('resetBox').hidden = true; };
+  $('resetIn').addEventListener('keydown', e => e.stopPropagation());
+  $('btnResetGo').onclick = () => {
+    if ($('resetIn').value.trim().toUpperCase() !== 'LÖSCHEN') { $('pfStatus').textContent = 'Bitte genau LÖSCHEN eintippen.'; Audio.play('back'); return; }
+    resetArm = 0; Profile.reset(!$('resetKeepL').hidden && $('resetKeep').checked); unlockInit(); fixSlots(); applyPrefs(); updateWallet();
+    $('resetBox').hidden = true; show('settings', false); toast('Neuer Account! Viel Spaß.'); openTut();
+  };
+  // Spielstand sichern / laden (Code oder Datei)
+  $('btnSaveOut').onclick = async () => { $('saveBox').hidden = false; $('saveTxt').value = await Profile.exportCode(); $('saveTxt').select(); $('pfStatus').textContent = 'Das ist dein Spielstand-Code. Kopier ihn oder speicher ihn als Datei.'; };
+  $('btnSaveIn').onclick = () => { $('saveBox').hidden = false; $('saveTxt').value = ''; $('saveTxt').focus(); $('pfStatus').textContent = 'Füge deinen Spielstand-Code ein und drück „Laden“.'; };
+  $('saveTxt').addEventListener('keydown', e => e.stopPropagation());
+  $('btnSaveCopy').onclick = async () => { try { await navigator.clipboard.writeText($('saveTxt').value); $('pfStatus').textContent = 'Kopiert!'; } catch (e) { $('saveTxt').select(); document.execCommand('copy'); $('pfStatus').textContent = 'Kopiert!'; } };
+  $('btnSaveFile').onclick = async () => {
+    const t = $('saveTxt').value || await Profile.exportCode(), a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([t], { type: 'text/plain' })); a.download = 'Streamer-Fighter-Spielstand.txt'; document.body.appendChild(a); a.click(); a.remove();
+    $('pfStatus').textContent = 'Datei gespeichert (im Download-Ordner).';
+  };
+  $('saveFile').onchange = async () => { const f = $('saveFile').files[0]; if (f) { $('saveTxt').value = (await f.text()).trim(); $('btnSaveLoad').click(); } $('saveFile').value = ''; };
+  $('btnSaveLoad').onclick = async () => {
+    const err = await Profile.importCode($('saveTxt').value);
+    if (err) { $('pfStatus').textContent = err; Audio.play('back'); return; }
+    unlockInit(); fixSlots(); applyPrefs(); updateWallet(); openSettings(); $('pfStatus').textContent = 'Spielstand geladen! Willkommen zurück, ' + Profile.p.name + '.'; Audio.play('hype');
   };
   ['msLeft', 'msRight', 'msMid'].forEach((id, i) => $(id).addEventListener('change', () => { Profile.p.mouse[['left', 'right', 'middle'][i]] = $(id).value; Profile.save(); }));
   $('msAim').addEventListener('change', () => { Profile.p.mouse.aim = $('msAim').checked; Profile.save(); });
@@ -1187,13 +1228,15 @@
     return b;
   }
   // Angezeigter Name (mit ADMIN-Abzeichen)
-  function myName() { return Profile.p.name + (Profile.p.admin ? ' [ADMIN]' : ''); }
+  function badges() { const p = Profile.p; return (p.admin ? ['ADMIN'] : []).concat(Array.isArray(p.titles) ? p.titles : []); }
+  function myName() { return Profile.p.name + badges().map(t => ' [' + t + ']').join(''); }
   // Geheim-Codes (ganz unten im Shop)
   async function useCode() {
     const st = $('codeSt'), b = $('btnCode'); b.disabled = true; st.className = 'status'; st.textContent = 'Prüfe …';
     try {
       const r = await SF.Codes.redeem($('codeIn').value);
       if (r.ok && r.admin) { st.className = 'status ok'; st.textContent = 'ADMIN-MODUS AN!'; Audio.play('hype'); $('codeIn').value = ''; updateWallet(); openAdmin(); }
+      else if (r.ok && r.title) { st.className = 'status ok'; st.textContent = 'Code eingelöst! Du hast jetzt den Titel ' + r.title + '. Er steht für immer neben deinem Namen.'; Audio.play('hype'); $('codeIn').value = ''; updateWallet(); toast('Neuer Titel: ' + r.title + '!'); }
       else if (r.ok) { st.className = 'status ok'; st.textContent = 'Code eingelöst! +' + r.coins.toLocaleString('de-DE') + ' Münzen'; Audio.play('hype'); $('codeIn').value = ''; updateWallet(); toast('+' + r.coins + ' Münzen durch Code!'); notify(Progress.checkAll()); }
       else { st.className = 'status bad'; st.textContent = r.msg; Audio.play('back'); }
     } catch (e) { st.className = 'status bad'; st.textContent = 'Das hat nicht geklappt. Versuch es nochmal.'; }

@@ -246,6 +246,9 @@ window.SF = window.SF || {};
     save();
   }
   function save() { store.set(KEY, JSON.stringify(P)); }
+  const b64e = t => btoa(String.fromCharCode(...new TextEncoder().encode(t))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const b64d = t => new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
+  async function sig(b) { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('sf-save-7Qx!' + b + '#k2')); return Array.from(new Uint8Array(d), x => x.toString(16).padStart(2, '0')).join('').slice(0, 20); }
   const owns = id => P.owned.includes(id);
   const tier = () => Math.min(PASS_TIERS, Math.floor(P.xp / PASS_XP));
 
@@ -338,7 +341,19 @@ window.SF = window.SF || {};
 
   load();
   SF.Profile = {
-    get p() { return P; }, save, load, reset() { P = fresh(); save(); },
+    get p() { return P; }, save, load,
+    // Neu anfangen; Admin und Titel können bleiben
+    reset(keepBadges) { const o = P; P = fresh(); if (keepBadges && o) { if (o.admin) { P.admin = true; P.adminEver = true; } if (Array.isArray(o.titles)) P.titles = o.titles.slice(); if (o.codes) P.codes = Object.assign({}, o.codes); P.name = o.name; } save(); },
+    // Spielstand als Text (mit Prüfsumme, damit niemand von Hand Admin oder Münzen dazuschreibt)
+    async exportCode() { const b = b64e(JSON.stringify(P)); return 'SF1.' + b + '.' + (await sig(b)); },
+    async importCode(txt) {
+      const m = String(txt || '').replace(/\s+/g, '').match(/^SF1\.([A-Za-z0-9_-]+)\.([0-9a-f]{20})$/);
+      if (!m) return 'Das ist kein gültiger Spielstand-Code.';
+      if ((await sig(m[1])) !== m[2]) return 'Der Code wurde verändert oder ist unvollständig.';
+      let p; try { p = JSON.parse(b64d(m[1])); } catch (e) { return 'Der Code ist kaputt.'; }
+      if (!p || typeof p !== 'object' || typeof p.coins !== 'number') return 'Der Code ist kaputt.';
+      store.set(KEY, JSON.stringify(p)); load(); return '';
+    },
     COUNTRIES, countryName, ACTIONS, DEFAULT_KEYS, DEFAULT_MOUSE, keyName,
     ITEMS, RARITY, KIND_NAME, POWER_KINDS, SLOTS, EMO_SLOTS, slotKind, item, price, owns, hatFn, trailFX, gear, cdText, SPEC, ULTRA,
     PASS, PASS_XP, PASS_TIERS, PASS_PRICE, SEASON, tier, claimPass,

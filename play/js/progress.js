@@ -233,7 +233,7 @@
   })();
   // Profil zurücksetzen: neue Felder wieder anlegen
   const baseReset = Profile.reset;
-  Profile.reset = () => { baseReset(); const p = P(); p.login = { last: -1, n: 0, best: 0 }; p.miss = { d: -1, dp: {}, dc: [], w: -1, wp: {}, wc: [] }; p.ach = {}; p.chal = {}; p.chalSeen = {}; p.lvlGot = 1; p.tut = true; STATS_NEW.forEach(k => { p.stats[k] = 0; }); roll(); Profile.save(); };
+  Profile.reset = (keep) => { baseReset(keep); const p = P(); p.login = { last: -1, n: 0, best: 0 }; p.miss = { d: -1, dp: {}, dc: [], w: -1, wp: {}, wc: [] }; p.ach = {}; p.chal = {}; p.chalSeen = {}; p.lvlGot = 1; p.tut = true; STATS_NEW.forEach(k => { p.stats[k] = 0; }); roll(); Profile.save(); };
 
   function msToWeek() { const n = new Date(), d = (n.getDay() + 6) % 7, m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 7 - d); return m - n; }
 
