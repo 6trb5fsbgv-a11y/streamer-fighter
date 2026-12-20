@@ -254,7 +254,7 @@
 
   // ---------- Szenen ----------
   const PAGES = ['settings', 'shop', 'locker', 'pass', 'ranks', 'friends', 'missions', 'achv'];
-  const screens = ['title', 'select', 'custom', 'help', 'pause', 'results', 'invite', 'join', 'daily', 'tut', 'pick', 'admin', 'reveal', 'partyPop', 'gift', 'rkup'].concat(PAGES);
+  const screens = ['title', 'select', 'custom', 'help', 'pause', 'results', 'invite', 'join', 'daily', 'tut', 'pick', 'admin', 'reveal', 'partyPop', 'gift', 'rkup', 'auth'].concat(PAGES);
   function isOpen(id) { return !$(id).hidden; }
   function show(id, on) { $(id).hidden = !on; syncFbox(); }
   function only(id) { screens.forEach(s => { $(s).hidden = s !== id; }); syncFbox(); }
@@ -1167,7 +1167,7 @@
     const acts = [['', '—'], ['attack', 'Angriff'], ['special', 'Spezial 1'], ['special2', 'Spezial 2'], ['shield', 'Schild'], ['ultra', 'Ultra'], ['jump', 'Springen']];
     opt($('msLeft'), acts, p.mouse.left); opt($('msRight'), acts, p.mouse.right); opt($('msMid'), acts, p.mouse.middle);
     $('msAim').checked = !!p.mouse.aim; $('gfxShake').checked = p.prefs.shake !== false; $('gfxIntro').checked = !p.prefs.introSkip;
-    syncSound(); renderKeys(); $('pfStatus').textContent = '';
+    syncSound(); renderKeys(); $('pfStatus').textContent = ''; renderAcc();
   }
   $('pfName').addEventListener('change', () => {
     const n = Profile.cleanName($('pfName').value);
@@ -1850,7 +1850,7 @@
     $('btnTutNext').textContent = tutI === TUT.length - 1 ? 'Los geht’s!' : 'Weiter';
   }
   function openTut() { tutI = 0; renderTut(); show('help', false); show('tut', true); $('btnTutNext').focus(); }
-  function closeTut() { show('tut', false); if (!Profile.p.tut) { Profile.p.tut = true; Profile.save(); } if (scene === 'title') openDaily(); }
+  function closeTut() { show('tut', false); if (!Profile.p.tut) { Profile.p.tut = true; Profile.save(); } if (scene === 'title' && !askLogin()) openDaily(); }
   $('btnTutNext').onclick = () => { Audio.play('menu'); if (tutI < TUT.length - 1) { tutI++; renderTut(); } else closeTut(); };
   $('btnTutPrev').onclick = () => { Audio.play('menu'); if (tutI > 0) { tutI--; renderTut(); } };
   $('btnTutSkip').onclick = () => { Audio.play('back'); closeTut(); };
@@ -1990,6 +1990,79 @@
     s.onerror = () => done();
     document.body.appendChild(s);
   }
+  // ---------- Konto: Anmelden / Registrieren (E-Mail, Cloud-Spielstand) ----------
+  const Acc = SF.Account;
+  function askLogin() { // einmal fragen (optional, man kann als Gast spielen)
+    if (!Acc || !Acc.configured || Acc.user || Profile.p.authAsked) return false;
+    Profile.p.authAsked = true; Profile.save(); openAuth('first'); return true;
+  }
+  function openAuth(mode) {
+    $('authForm').hidden = mode === 'newpw'; $('authNew').hidden = mode !== 'newpw';
+    $('authH').textContent = mode === 'newpw' ? 'Neues Passwort' : 'Anmelden oder Registrieren';
+    $('authMsg').textContent = mode === 'newpw' ? 'Gib dein neues Passwort ein (mindestens 6 Zeichen).'
+      : 'Mit deiner E-Mail wird dein Spielstand in der Cloud gespeichert. Wechselst du das Gerät, meldest du dich an und hast alles wieder. Du kannst auch einfach als Gast spielen.';
+    $('btnAuthX').textContent = mode === 'newpw' ? 'Schließen' : (Acc.user ? 'Schließen' : 'Als Gast spielen');
+    $('authStatus').textContent = ''; show('auth', true); (mode === 'newpw' ? $('authPw2') : $('authEmail')).focus();
+  }
+  function authBusy(on) { for (const id of ['btnAuthIn', 'btnAuthUp', 'btnAuthForgot', 'btnAuthSetPw']) $(id).disabled = on; }
+  async function authRun(fn) {
+    const em = $('authEmail').value.trim(), pw = $('authPw').value;
+    authBusy(true); $('authStatus').textContent = 'Einen Moment …';
+    try { await fn(em, pw); } catch (e) { $('authStatus').textContent = e.message || 'Es hat nicht geklappt.'; Audio.play('back'); }
+    authBusy(false);
+  }
+  function loginDone(r) {
+    if (r && r.reload) { $('authStatus').textContent = 'Angemeldet! Dein Spielstand wird geladen …'; setTimeout(() => location.reload(), 700); return; }
+    $('authPw').value = ''; show('auth', false); Audio.play('hype'); renderAcc(); updateWallet();
+    toast(r && r.uploaded ? 'Angemeldet! Dein Spielstand ist jetzt in der Cloud gespeichert.' : 'Angemeldet!');
+  }
+  const okEmail = em => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em);
+  $('btnAuthIn').onclick = () => authRun(async (em, pw) => {
+    if (!okEmail(em) || !pw) { $('authStatus').textContent = 'Bitte E-Mail und Passwort eingeben.'; return; }
+    loginDone(await Acc.signIn(em, pw));
+  });
+  $('btnAuthUp').onclick = () => authRun(async (em, pw) => {
+    if (!okEmail(em)) { $('authStatus').textContent = 'Bitte gib eine gültige E-Mail ein.'; return; }
+    if (pw.length < 6) { $('authStatus').textContent = 'Das Passwort braucht mindestens 6 Zeichen.'; return; }
+    const r = await Acc.signUp(em, pw); if (r.reload !== undefined) loginDone(r); else { $('authStatus').textContent = r.msg; $('authPw').value = ''; }
+  });
+  $('btnAuthForgot').onclick = () => authRun(async em => {
+    if (!okEmail(em)) { $('authStatus').textContent = 'Gib oben deine E-Mail ein, dann klick nochmal.'; return; }
+    $('authStatus').textContent = await Acc.forgot(em);
+  });
+  $('btnAuthSetPw').onclick = async () => {
+    const pw = $('authPw2').value; if (pw.length < 6) { $('authStatus').textContent = 'Mindestens 6 Zeichen.'; return; }
+    authBusy(true); try { $('authStatus').textContent = await Acc.setPassword(pw); $('authPw2').value = ''; setTimeout(() => show('auth', false), 1200); } catch (e) { $('authStatus').textContent = e.message; } authBusy(false);
+  };
+  $('btnAuthX').onclick = () => { show('auth', false); Audio.play('back'); if (scene === 'title' && $('daily').hidden) openDaily(); };
+  for (const id of ['authEmail', 'authPw']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('btnAuthIn').click(); } e.stopPropagation(); });
+  $('authPw2').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnAuthSetPw').click(); e.stopPropagation(); });
+  function renderAcc() {
+    const box = $('accBox'); if (!box || !Acc) return; box.textContent = '';
+    const p1 = document.createElement('p'); p1.className = 'note left'; box.appendChild(p1);
+    const row = document.createElement('div'); row.className = 'row left'; box.appendChild(row);
+    if (Acc.user) {
+      p1.append('Angemeldet als ', Object.assign(document.createElement('b'), { textContent: Acc.user.email || 'Konto' }), '. Dein Spielstand wird automatisch in der Cloud gespeichert.');
+      if (Acc.status) p1.append(' (' + Acc.status + ')');
+      mkBtn(row, 'Jetzt speichern', async () => { await Acc.flush(); renderAcc(); });
+      mkBtn(row, 'Abmelden', async () => { await Acc.signOut(); renderAcc(); toast('Abgemeldet. Dein Spielstand bleibt auf diesem Gerät.'); });
+    } else {
+      p1.textContent = 'Konto: Du spielst als Gast. Dein Spielstand ist nur auf diesem Gerät. Melde dich mit deiner E-Mail an, damit er auch beim Gerätewechsel erhalten bleibt.';
+      const b = mkBtn(row, 'Anmelden / Registrieren', () => openAuth('login')); b.classList.add('primary');
+    }
+  }
+  if (Acc) {
+    Acc.onChange(() => { if (!$('settings').hidden) renderAcc(); });
+    Acc.init().then(r => {
+      renderAcc();
+      if (!r) return;
+      if (r.reload) { toast('Neuerer Spielstand aus der Cloud wird geladen …'); setTimeout(() => location.reload(), 600); return; }
+      if (r.error) { toast('Anmelden: ' + r.error); return; }
+      if (r.type === 'recovery') { openAuth('newpw'); return; }
+      Acc.afterLogin(r.type === 'signup').then(loginDone, e => toast(e.message));
+    });
+  }
+
   function boot(data) {
     loadStreamers(() => {
       if (data && Array.isArray(data.slots)) slots = data.slots.map((s, i) => Object.assign({}, slots[i], s, { char: Math.min(ALL.length - 1, s.char | 0) }));
@@ -2000,7 +2073,7 @@
       // Vorschau für die Website (index.html#demo): nur Computer-Kämpfe im Hintergrund, keine Menüs, nichts wird gespeichert
       if (/^#demo/.test(location.hash)) { document.body.classList.add('demo'); only(null); return; }
       // Erster Start: Tutorial, sonst Tagesbonus; dazu neue Level/Erfolge melden
-      const afterIntro = () => { startMenuMusic(); setTimeout(() => { if (!Profile.p.tut) openTut(); else openDaily(); notify(Progress.checkAll()); updateWallet(); }, 500); };
+      const afterIntro = () => { startMenuMusic(); setTimeout(() => { if (!Profile.p.tut) openTut(); else if (!askLogin()) openDaily(); notify(Progress.checkAll()); updateWallet(); }, 500); };
       if (SF.Intro) SF.Intro.onDone(afterIntro); else afterIntro();
     });
   }

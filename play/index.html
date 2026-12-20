@@ -30,7 +30,7 @@ button:hover{background:#3a2680}button:active{transform:translateY(3px);box-shad
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .primary{background:var(--sun);color:#1a0b2e;font-family:"Press Start 2P","SF Pixel",monospace;font-size:15px;padding:16px 26px}
 .primary:hover{background:#ff9358}
-select,input[type=text]{background:#0f0826;border:2px solid var(--line);border-radius:4px;padding:8px 10px;min-height:40px;font-size:16px}
+select,input[type=text],input[type=email],input[type=password]{background:#0f0826;border:2px solid var(--line);border-radius:4px;padding:8px 10px;min-height:40px;font-size:16px}
 /* Titel */
 #title{justify-content:center;gap:18px;background:linear-gradient(transparent 55%,rgba(18,10,46,.85))}
 .logo{font-family:"Press Start 2P","SF Pixel",monospace;text-align:center;line-height:1.05;margin:0;font-size:clamp(34px,7.4vw,86px);color:var(--gold);text-shadow:4px 4px 0 #ff3d7a,8px 8px 0 #1a0b2e}
@@ -291,6 +291,11 @@ body.demo>*:not(#cv){display:none!important}
 @media(max-height:520px){#intro .gate{gap:12px}.startbtn{padding:14px 24px}}
 @media(prefers-reduced-motion:reduce){.startbtn{animation:none}}
 @media(prefers-reduced-motion:reduce){.blink,#chat .dot{animation:none}#chat li{animation:none}}
+.authf label{display:flex;flex-direction:column;gap:4px;margin:8px 0;text-align:left}
+.authf input{width:100%}
+.acc{background:rgba(255,255,255,.05);border:2px solid var(--line);border-radius:6px;padding:10px 12px;margin:8px 0;text-align:left}
+.acc b{color:#5ff0ff}
+#authPriv{color:#ff9ad0}
 </style>
 </head>
 <body>
@@ -483,7 +488,8 @@ body.demo>*:not(#cv){display:none!important}
     <p class="note left">Name, Land und Titel stehen in den Ranglisten und sind für alle sichtbar. Nimm nicht deinen echten Namen.</p>
     <div class="stats" id="pfStats"></div>
     <p class="note left" id="pfRank"></p>
-    <p class="note left">Konto: Dein Spielstand wird auf diesem Gerät gespeichert. Mit „Spielstand sichern“ bekommst du einen Code oder eine Datei. Damit holst du deinen Account auf jedes Gerät zurück. Anmelden per E-Mail kommt später.</p>
+    <div class="acc" id="accBox"></div>
+    <p class="note left">Ohne Anmeldung kannst du deinen Spielstand mit „Spielstand sichern“ als Code oder Datei mitnehmen.</p>
     <div class="row left"><button id="btnSaveOut">Spielstand sichern</button><button id="btnSaveIn">Spielstand laden</button><button id="btnAdminOpen" hidden>Admin-Menü</button><span class="status" id="pfStatus"></span></div>
     <div id="saveBox" hidden>
       <textarea id="saveTxt" rows="3" spellcheck="false" aria-label="Spielstand-Code" placeholder="Spielstand-Code hier einfügen"></textarea>
@@ -628,6 +634,25 @@ body.demo>*:not(#cv){display:none!important}
     <h2>Party</h2>
     <p class="note">Spiel mit Freunden zusammen.</p>
     <div class="row" style="flex-direction:column;align-items:stretch"><button class="primary" id="btnInviteT">Party erstellen</button><button id="btnJoinT">Party beitreten</button><button id="btnPartyPopX">Zurück</button></div>
+  </div>
+</section>
+
+<section id="auth" class="screen dialog" hidden>
+  <div class="box" style="max-width:560px">
+    <h2 id="authH">Anmelden</h2>
+    <p class="note left" id="authMsg">Melde dich mit deiner E-Mail an. Dann wird dein Spielstand in der Cloud gespeichert und du hast ihn auf jedem Gerät zurück.</p>
+    <div id="authForm" class="authf">
+      <label>E-Mail <input type="email" id="authEmail" autocomplete="email" maxlength="120" spellcheck="false"></label>
+      <label>Passwort <input type="password" id="authPw" autocomplete="current-password" maxlength="72"></label>
+      <div class="row left"><button id="btnAuthIn" class="primary">Anmelden</button><button id="btnAuthUp">Registrieren</button><button id="btnAuthForgot">Passwort vergessen?</button></div>
+    </div>
+    <div id="authNew" class="authf" hidden>
+      <label>Neues Passwort <input type="password" id="authPw2" autocomplete="new-password" maxlength="72"></label>
+      <div class="row left"><button id="btnAuthSetPw" class="primary">Passwort speichern</button></div>
+    </div>
+    <p class="status left" id="authStatus" role="status"></p>
+    <p class="note left">Wir speichern nur deine E-Mail und deinen Spielstand. <a id="authPriv" target="_blank" rel="noopener" href="https://6trb5fsbgv-a11y.github.io/streamer-fighter/datenschutz.html">Datenschutzerklärung</a></p>
+    <div class="row right"><button id="btnAuthX">Als Gast spielen</button></div>
   </div>
 </section>
 
