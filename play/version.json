@@ -1,0 +1,26 @@
+{
+    "version":  "1.8.0",
+    "notes":  "Neuer Name: Stream Fighter. Ab jetzt kommen Updates automatisch.",
+    "files":  [
+                  "fonts/chakra-petch-latin-400-normal.woff2",
+                  "fonts/chakra-petch-latin-600-normal.woff2",
+                  "fonts/chakra-petch-latin-700-normal.woff2",
+                  "fonts/press-start-2p-latin-400-normal.woff2",
+                  "index.html",
+                  "js/account.js",
+                  "js/ai.js",
+                  "js/audio.js",
+                  "js/codes.js",
+                  "js/engine.js",
+                  "js/fighters.js",
+                  "js/friends.js",
+                  "js/intro.js",
+                  "js/main.js",
+                  "js/net.js",
+                  "js/profile.js",
+                  "js/progress.js",
+                  "js/render.js",
+                  "js/skins.js",
+                  "js/world.js"
+              ]
+}
