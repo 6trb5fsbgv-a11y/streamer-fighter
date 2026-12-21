@@ -1,4 +1,4 @@
-// Streamer Fighter – Freunde einladen (direkte Verbindung per WebRTC, ohne eigenen Server)
+// Stream Fighter – Freunde einladen (direkte Verbindung per WebRTC, ohne eigenen Server)
 // Ablauf: Host erstellt Einladungscode -> Freund fügt ihn ein und bekommt einen Antwort-Code -> Host fügt den Antwort-Code ein.
 // Der Host rechnet das Spiel und schickt Bild + Ton; der Freund schickt nur seine Eingaben zurück.
 window.SF = window.SF || {};

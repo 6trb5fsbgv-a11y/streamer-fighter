@@ -1,4 +1,4 @@
-// Streamer Fighter – Skin-System: Blockfiguren-Skins (64x64-PNG) lesen, malen und als Blockfigur rendern
+// Stream Fighter – Skin-System: Blockfiguren-Skins (64x64-PNG) lesen, malen und als Blockfigur rendern
 window.SF = window.SF || {};
 (function (SF) {
   'use strict';

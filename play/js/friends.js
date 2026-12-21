@@ -1,4 +1,4 @@
-// Streamer Fighter – Freunde: per Spielername hinzufügen, Anfragen annehmen/ablehnen, sehen wer online ist, in die Party einladen.
+// Stream Fighter – Freunde: per Spielername hinzufügen, Anfragen annehmen/ablehnen, sehen wer online ist, in die Party einladen.
 // Läuft ohne eigenen Server über dieselben öffentlichen Vermittler (MQTT) wie die Party-Codes.
 // Der Vermittler hebt pro Thema die letzte Nachricht auf ("retained"): so kommen Anfragen auch an, wenn der andere gerade offline ist.
 //   n/<hash(name)>          -> wer heißt so ({ id, n })

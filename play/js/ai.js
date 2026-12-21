@@ -1,4 +1,4 @@
-// Streamer Fighter – Computergegner (Stufe 1–9)
+// Stream Fighter – Computergegner (Stufe 1–9)
 window.SF = window.SF || {};
 (function (SF) {
   'use strict';

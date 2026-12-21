@@ -1,4 +1,4 @@
-// Streamer Fighter – Kämpfer-Roster, Angriffe und Animationen
+// Stream Fighter – Kämpfer-Roster, Angriffe und Animationen
 window.SF = window.SF || {};
 (function (SF) {
   'use strict';

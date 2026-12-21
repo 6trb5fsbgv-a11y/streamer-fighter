@@ -1,4 +1,4 @@
-// Streamer Fighter – Tagesbonus, Aufgaben, Spieler-Level, Erfolge (alles im lokalen Profil gespeichert)
+// Stream Fighter – Tagesbonus, Aufgaben, Spieler-Level, Erfolge (alles im lokalen Profil gespeichert)
 (function (SF) {
   'use strict';
   const Profile = SF.Profile;

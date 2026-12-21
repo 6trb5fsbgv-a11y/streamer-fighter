@@ -1,4 +1,4 @@
-// Streamer Fighter – Startseite mit Start-Knopf und Intro-Film (Flug durch Wolken über die Streamer-Stadt,
+// Stream Fighter – Startseite mit Start-Knopf und Intro-Film (Flug durch Wolken über die Streamer-Stadt,
 // durchs Fenster an den Schreibtisch, der Livestream geht an, dann das Hauptmenü). Alles selbst gezeichnet.
 (function (SF) {
   'use strict';
@@ -118,7 +118,7 @@
       ctx.font = '600 11px ' + FONT2; ctx.fillStyle = '#fff'; ctx.fillText(m, x + w - 162 + slide, ly + 13);
     }
     ctx.fillStyle = 'rgba(14,8,32,0.85)'; ctx.fillRect(x, y + h - 42, w, 42);
-    ctx.fillStyle = '#ffe14a'; ctx.font = '13px ' + FONT; ctx.fillText('STREAMER FIGHTER', x + 12, y + h - 16);
+    ctx.fillStyle = '#ffe14a'; ctx.font = '13px ' + FONT; ctx.fillText('STREAM FIGHTER', x + 12, y + h - 16);
     ctx.fillStyle = '#ff5fb4'; ctx.font = '600 12px ' + FONT2; ctx.fillText('jetzt live – Kampf um die Insel', x + 250, y + h - 17);
     ctx.restore();
   }

@@ -1,4 +1,4 @@
-// Streamer Fighter – Zeichnen von Kämpfern, Projektilen, Items, Raid und HUD
+// Stream Fighter – Zeichnen von Kämpfern, Projektilen, Items, Raid und HUD
 window.SF = window.SF || {};
 (function (SF) {
   'use strict';

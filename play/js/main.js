@@ -1,4 +1,4 @@
-// Streamer Fighter – Spielablauf, Eingabe, Menüs, Chat
+// Stream Fighter – Spielablauf, Eingabe, Menüs, Chat
 (function (SF) {
   'use strict';
   const { World, Engine, Render, Audio, Fighters, Skins, AI, Profile } = SF;
@@ -427,7 +427,7 @@
     links.forEach(n => { if (n && n.peer) n.link.close(); });
     renderParty(); if (scene === 'select') renderSlots();
   }
-  const partyText = () => 'Spiel mit mir Streamer Fighter! Tipp auf „Party beitreten“ und gib diesen Code ein: ' + (party ? party.code : '');
+  const partyText = () => 'Spiel mit mir Stream Fighter! Tipp auf „Party beitreten“ und gib diesen Code ein: ' + (party ? party.code : '');
   $('btnPartyCreate').onclick = () => { Audio.init(); createParty(); };
   $('btnPartyClose').onclick = endParty;
   $('btnPartyCopy').onclick = () => {
@@ -435,7 +435,7 @@
     const fb = () => { const r = document.createRange(); r.selectNodeContents($('partyCode')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast('Code markiert – jetzt kopieren.'); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(partyText()).then(() => toast('Kopiert! Schick es deinen Freunden.'), fb); else fb();
   };
-  $('btnPartyShare').onclick = () => { if (party && navigator.share) navigator.share({ title: 'Streamer Fighter', text: partyText() }).catch(() => {}); };
+  $('btnPartyShare').onclick = () => { if (party && navigator.share) navigator.share({ title: 'Stream Fighter', text: partyText() }).catch(() => {}); };
   function syncServerFields() { const v = Net ? Net.server() : ''; $('srvHost').value = v; $('srvGuest').value = v; }
   const saveServer = el => { Net.setServer(el.value); syncServerFields(); toast(Net.server() ? 'Party-Server gespeichert.' : 'Party-Server entfernt.'); };
   $('btnSrvHost').onclick = () => saveServer($('srvHost'));
@@ -500,9 +500,9 @@
     const fallback = () => { ta.focus(); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* nicht erlaubt */ } toast(ok ? 'Code kopiert.' : 'Code ist markiert – jetzt mit Strg+C (oder lange tippen) kopieren.'); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
   }
-  function shareCode(ta, intro) { if (navigator.share && /^SF/.test(ta.value)) navigator.share({ title: 'Streamer Fighter', text: intro + '\n' + ta.value }).catch(() => {}); }
-  const INV_TXT = 'Spiel mit mir Streamer Fighter! Öffne das Spiel, tippe auf „Einladung annehmen“ und füge diese Nachricht ein:';
-  const ANS_TXT = 'Mein Antwort-Code für Streamer Fighter (in „Freund einladen“ bei Schritt 2 einfügen):';
+  function shareCode(ta, intro) { if (navigator.share && /^SF/.test(ta.value)) navigator.share({ title: 'Stream Fighter', text: intro + '\n' + ta.value }).catch(() => {}); }
+  const INV_TXT = 'Spiel mit mir Stream Fighter! Öffne das Spiel, tippe auf „Einladung annehmen“ und füge diese Nachricht ein:';
+  const ANS_TXT = 'Mein Antwort-Code für Stream Fighter (in „Freund einladen“ bei Schritt 2 einfügen):';
   $('btnInvCopy').onclick = () => copyCode($('invCode'), INV_TXT);
   $('btnInvShare').onclick = () => shareCode($('invCode'), INV_TXT);
   $('btnInvConnect').onclick = () => {
@@ -1196,7 +1196,7 @@
   $('btnSaveCopy').onclick = async () => { try { await navigator.clipboard.writeText($('saveTxt').value); $('pfStatus').textContent = 'Kopiert!'; } catch (e) { $('saveTxt').select(); document.execCommand('copy'); $('pfStatus').textContent = 'Kopiert!'; } };
   $('btnSaveFile').onclick = async () => {
     const t = $('saveTxt').value || await Profile.exportCode(), a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([t], { type: 'text/plain' })); a.download = 'Streamer-Fighter-Spielstand.txt'; document.body.appendChild(a); a.click(); a.remove();
+    a.href = URL.createObjectURL(new Blob([t], { type: 'text/plain' })); a.download = 'Stream-Fighter-Spielstand.txt'; document.body.appendChild(a); a.click(); a.remove();
     $('pfStatus').textContent = 'Datei gespeichert (im Download-Ordner).';
   };
   $('saveFile').onchange = async () => { const f = $('saveFile').files[0]; if (f) { $('saveTxt').value = (await f.text()).trim(); $('btnSaveLoad').click(); } $('saveFile').value = ''; };
@@ -1839,7 +1839,7 @@
 
   // ---------- Tutorial (beim ersten Start, später über „Steuerung“) ----------
   const TUT = [
-    ['Willkommen bei Streamer Fighter!', 'Hau deine Gegner von der schwebenden Insel. Je mehr Schaden (%) jemand hat, desto weiter fliegt er. Wer zuletzt noch Leben hat, gewinnt.'],
+    ['Willkommen bei Stream Fighter!', 'Hau deine Gegner von der schwebenden Insel. Je mehr Schaden (%) jemand hat, desto weiter fliegt er. Wer zuletzt noch Leben hat, gewinnt.'],
     ['Steuerung', 'Laufen: A und D · Springen: W oder Leertaste · Angriff: J · Spezial 1: K · Spezial 2: U · Schild: L · Ultra: O · Emotes: 1 bis 4. Am Handy nimmst du die Knöpfe rechts, mit dem Gamepad A, B, Y, X, LB und LT.'],
     ['Die Cooldown-Räder', 'Unten über deiner Karte siehst du 5 Räder. Der normale Angriff geht immer. Spezial-Attacken, Schild und Ultra brauchen nach dem Benutzen eine Pause – das Rad füllt sich wieder auf. Blinkt das rosa Rad, ist dein Ultra bereit!'],
     ['Shop und Münzen', 'Münzen bekommst du nur durchs Spielen: für Kämpfe, Aufgaben, große Herausforderungen, Erfolge und den Tagesbonus. Im Shop kaufst du damit neue Kräfte, Emotes, Hüte und Spuren.'],

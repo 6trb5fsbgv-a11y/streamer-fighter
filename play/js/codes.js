@@ -1,4 +1,4 @@
-// Streamer Fighter – Geheim-Codes im Shop (z. B. für Social Media)
+// Stream Fighter – Geheim-Codes im Shop (z. B. für Social Media)
 // Jeder Code geht pro Spieler nur einmal. Die Codes stehen hier nicht im Klartext, sondern als SHA-256 von "sf:" + CODE.
 // Neuen Code hinzufügen:  node scripts/code-hash.js MEINCODE   -> den ausgegebenen Wert unten eintragen.
 window.SF = window.SF || {};

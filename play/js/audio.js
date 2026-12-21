@@ -1,4 +1,4 @@
-// Streamer Fighter – Synthesizer-Sounds und Chiptune-Musik (WebAudio, keine Dateien nötig)
+// Stream Fighter – Synthesizer-Sounds und Chiptune-Musik (WebAudio, keine Dateien nötig)
 window.SF = window.SF || {};
 (function (SF) {
   'use strict';

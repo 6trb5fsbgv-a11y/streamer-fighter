@@ -1,4 +1,4 @@
-// Streamer Fighter – Konto mit E-Mail (Supabase) und Cloud-Spielstand
+// Stream Fighter – Konto mit E-Mail (Supabase) und Cloud-Spielstand
 // Ohne Anmeldung (Gast) wird nur auf diesem Gerät gespeichert. Angemeldet wird der Spielstand
 // zusätzlich in der Cloud gespeichert und auf jedem Gerät nach dem Anmelden zurückgeholt.
 // Hier steht nur der öffentliche Schlüssel (publishable key). Er darf im Spiel stehen.

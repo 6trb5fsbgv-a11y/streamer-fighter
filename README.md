@@ -1,4 +1,4 @@
-# Streamer Fighter
+# Stream Fighter
 
 Kostenloses Pixel-Kampfspiel: bis zu vier Kämpfer prügeln sich auf schwebenden Inseln.
 

@@ -1,4 +1,4 @@
-// Streamer Fighter – Profil, Münzen, Spind (Inventar), Shop, Battle Pass, Tastenbelegung, Ranglisten
+// Stream Fighter – Profil, Münzen, Spind (Inventar), Shop, Battle Pass, Tastenbelegung, Ranglisten
 window.SF = window.SF || {};
 (function (SF) {
   'use strict';

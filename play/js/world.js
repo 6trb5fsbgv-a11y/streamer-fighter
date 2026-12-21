@@ -1,4 +1,4 @@
-// Streamer Fighter – Welten (Maps), Kamera, Partikel
+// Stream Fighter – Welten (Maps), Kamera, Partikel
 window.SF = window.SF || {};
 (function (SF) {
   'use strict';

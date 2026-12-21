@@ -1,4 +1,4 @@
-// Streamer Fighter – Kampf-Engine: Physik, Zustände, Treffer, Projektile, Items, Raid
+// Stream Fighter – Kampf-Engine: Physik, Zustände, Treffer, Projektile, Items, Raid
 window.SF = window.SF || {};
 (function (SF) {
   'use strict';
