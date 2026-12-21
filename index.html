@@ -156,7 +156,7 @@ footer{padding:40px 0 60px;text-align:center;color:var(--dim);font-size:14px;bor
         <p id="dlNote" hidden>Der Download wird gerade eingerichtet. Bis dahin kannst du im Browser spielen.</p>
         <ol>
           <li>ZIP-Datei herunterladen und entpacken (Rechtsklick → „Alle extrahieren“).</li>
-          <li>Im Ordner <b>Streamer Fighter.exe</b> doppelklicken.</li>
+          <li>Im Ordner <b>Stream Fighter.exe</b> doppelklicken.</li>
           <li>Wenn Windows „Der Computer wurde geschützt“ zeigt: auf <b>Weitere Informationen</b> und dann <b>Trotzdem ausführen</b> klicken. Das kommt, weil das Spiel neu ist und noch kein Zertifikat hat.</li>
         </ol>
         <p class="small">Lieber gleich loslegen? <a href="play/index.html">Im Browser spielen</a> – kein Download nötig.</p>
@@ -182,7 +182,7 @@ const REPO = 'streamer-fighter';
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------- Download-Knöpfe ----------
-  const url = GITHUB_USER ? 'https://github.com/' + GITHUB_USER + '/' + REPO + '/releases/latest/download/Streamer-Fighter-Windows.zip' : '';
+  const url = GITHUB_USER ? 'https://github.com/' + GITHUB_USER + '/' + REPO + '/releases/latest/download/Stream-Fighter-Windows.zip' : '';
   ['btnDl', 'btnDl2'].forEach(id => {
     const b = $(id);
     if (url) b.href = url;
