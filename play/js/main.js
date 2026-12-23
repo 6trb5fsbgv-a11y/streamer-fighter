@@ -462,7 +462,7 @@
     if (m.t === 'me') { // Name und Ausrüstung des Freundes
       n.me = { name: Profile.cleanName(m.name) || 'Freund', hat: validCos(m.hat, 'hat'), trail: validCos(m.trail, 'trail'), title: validCos(m.title, 'title'),
         atk: validCos(m.atk, 'atk'), spec: validCos(m.spec, 'spec'), spec2: validCos(m.spec2, 'spec'), shield: validCos(m.shield, 'shield'), ultra: validCos(m.ultra, 'ultra'),
-        em1: validCos(m.em1, 'emote'), em2: validCos(m.em2, 'emote'), em3: validCos(m.em3, 'emote'), em4: validCos(m.em4, 'emote'), lvl: Math.max(1, Math.min(999, m.lvl | 0)), adm: m.adm === 1 };
+        em1: validCos(m.em1, 'emote'), em2: validCos(m.em2, 'emote'), em3: validCos(m.em3, 'emote'), em4: validCos(m.em4, 'emote'), lvl: Math.max(1, Math.min(999, m.lvl | 0)), adm: m.adm === 1, boss: m.boss === 1 };
       if (scene === 'select' && !isOpen('custom')) renderSlots(); else { renderParty(); sendLobby(); }
       return;
     }
@@ -607,7 +607,7 @@
     if (m.t === 'hello') {
       g.slot = Math.max(0, Math.min(3, m.slot | 0)); g.roster = Array.isArray(m.roster) ? m.roster.slice(0, 80) : []; g.pick = m.char | 0;
       renderPicks(g);
-      const p = Profile.p; g.link.send(Object.assign({ t: 'me', name: myName(), lvl: Progress.level(), adm: (p.chars || []).includes(ADM) ? 1 : 0 }, p.eq));
+      const p = Profile.p; g.link.send(Object.assign({ t: 'me', name: myName(), lvl: Progress.level(), adm: (p.chars || []).includes(ADM) ? 1 : 0, boss: p.admin ? 1 : 0 }, p.eq));
       renderEmoBar('joinEmo', i => g.link.send({ t: 'emo', i }));
     } else if (m.t === 'lobby') renderGuestLobby(m);
     else if (m.t === 'lemo') lobbyEmote(String(m.n || '?').slice(0, 16), { ico: String(m.ico || '').slice(0, 8), name: String(m.txt || '').slice(0, 24) }, false);
@@ -942,7 +942,10 @@
       if (cos) { f.hat = cos.hat ? Profile.hatFn(cos.hat) : null; f.trail = cos.trail || ''; }
       if (sl.owner) f.setGear(Profile.gear(Profile.p.eq));
       else if (sl.ctrl === 'net' && links[sl.si] && links[sl.si].me) f.setGear(Profile.gear(links[sl.si].me)); // Kräfte des Freundes
-      if (def.gear) f.setGear(Profile.gear(def.gear)); // Kämpfer mit festen Kräften
+      if (def.gear) { // Kämpfer mit festen Kräften; die ganz starken nur für den echten Admin
+        const boss = sl.owner ? Profile.p.admin : sl.ctrl === 'net' && links[sl.si] && links[sl.si].me && links[sl.si].me.boss;
+        f.setGear(Profile.gear(boss && def.gearAdmin || def.gear)); if (boss && def.stAdmin) f.st = def.stAdmin;
+      }
       if (sl.owner && training && Profile.p.admin && Profile.p.adminGod) f.godMode = true;
       f.pname = sl.owner ? myName() : sl.ctrl === 'net' && links[sl.si] && links[sl.si].me ? links[sl.si].me.name : '';
       f.net = sl.ctrl === 'net'; f.owner = !!sl.owner; f.si = sl.si;
@@ -1470,7 +1473,7 @@
   // Neue Ausrüstung sofort im laufenden Kampf übernehmen
   function applyOwnerGear() {
     const p = Profile.p;
-    G.fighters.forEach(f => { if (f.owner) { f.setGear(Profile.gear(f.def.gear || p.eq)); f.hat = p.eq.hat ? Profile.hatFn(p.eq.hat) : null; f.trail = p.eq.trail || ''; } });
+    G.fighters.forEach(f => { if (f.owner) { f.setGear(Profile.gear(p.admin && f.def.gearAdmin || f.def.gear || p.eq)); f.hat = p.eq.hat ? Profile.hatFn(p.eq.hat) : null; f.trail = p.eq.trail || ''; } });
   }
   const secs = n => 'Abklingzeit ' + (Math.round(n / 6) / 10).toString().replace('.', ',') + ' s';
   const DEFAULT_GEAR = { atk: ['Standard-Angriff', 'Keine Pause'], spec: ['Eigene der Figur', 'Abklingzeit ca. 3 s'], spec2: ['Schneeball', secs(Engine.specCD('snow'))], shield: ['Standard-Schild', secs(60)], ultra: ['Hype-Welle', secs(Engine.ULTRAS.wave.cd)] };
@@ -1486,11 +1489,6 @@
       b.onclick = () => { lockKind = slot; syncLockTabs(); Audio.play('menu'); renderLocker(); };
       box.appendChild(b);
     });
-  }
-  // Auch im Inventar: Sachen aus dem Shop nochmal kaufen und verschenken (nicht mitten im Kampf)
-  function lockGift(d, it) {
-    if (it.src !== 'shop' || lockFromBattle) return;
-    const g = document.createElement('button'); g.className = 'owned'; g.textContent = '🎁 Verschenken'; g.onclick = () => openGiftItem(it); d.appendChild(g);
   }
   function renderLocker() {
     syncLockTabs(); renderLoadout();
@@ -1512,7 +1510,7 @@
       const on = p.eq[lockKind] === it.id; if (on) d.classList.add('eq');
       const b = document.createElement('button'); b.textContent = on ? 'Ausgerüstet' : other && p.eq[other] === it.id ? 'Tauschen (liegt auf ' + (other === 'spec' ? 'Spezial 1' : 'Spezial 2') + ')' : 'Ausrüsten';
       b.onclick = () => { Profile.equip(lockKind, it.id); Audio.play('select'); renderLocker(); };
-      d.appendChild(b); lockGift(d, it);
+      d.appendChild(b);
     })));
     if (!mine.length && lockKind !== 'title') { const n = document.createElement('p'); n.className = 'note'; n.textContent = 'Noch nichts hier – schau in den Shop oder spiel den Battle Pass.'; box.appendChild(n); }
   }
@@ -1530,7 +1528,7 @@
       const on = p.eq[emoSel] === it.id, where = Profile.EMO_SLOTS.find(s => p.eq[s] === it.id); if (on) d.classList.add('eq');
       const b = document.createElement('button'); b.textContent = on ? 'Liegt hier' : where ? 'Hierher tauschen' : 'Auf Emote ' + emoSel.slice(2) + ' legen';
       b.onclick = () => { if (where && where !== emoSel) p.eq[where] = p.eq[emoSel] || ''; Profile.equip(emoSel, it.id); Audio.play('select'); renderLocker(); };
-      d.appendChild(b); lockGift(d, it);
+      d.appendChild(b);
     })));
     const n = document.createElement('p'); n.className = 'note'; n.textContent = 'Mehr Emotes gibt es im Shop und als Level-Belohnung (Level 5, 10, 15 und 20).'; box.appendChild(n);
   }
@@ -1589,30 +1587,32 @@
   $('btnPassBack').onclick = () => { Audio.play('back'); goTitle(); };
 
   // ---------- Ranglisten ----------
+  // Jeder angemeldete Spieler steht hier (Tabelle in der Cloud). Bots und Gäste kommen nicht hinein.
   let rankScope = 'world';
   tabs('rankTabs', 'scope', s => { rankScope = s; loadRanks(); });
-  function openRanks() { goPage('ranks'); $('rankLand').textContent = Profile.countryName(Profile.p.country); loadRanks(); }
+  const LANDS = { de: 'Deutschland', en: 'English', fr: 'Français', es: 'Español', it: 'Italiano', pl: 'Polski', tr: 'Türkçe', nl: 'Nederlands', pt: 'Português', ru: 'Русский', uk: 'Українська', ar: 'العربية', ja: '日本語' };
+  const landName = () => { const l = Acc ? Acc.lang() : 'de'; if (LANDS[l]) return LANDS[l]; try { return new Intl.DisplayNames([l], { type: 'language' }).of(l); } catch (e) { return l.toUpperCase(); } };
+  function openRanks() { goPage('ranks'); $('rankLand').textContent = landName(); loadRanks(); }
+  let rankLoad = 0;
   async function loadRanks() {
     renderRkPanel(); renderClub();
-    const body = $('rankBody'), info = $('rankInfo'), me = $('rankMe'); body.textContent = ''; me.textContent = '';
-    const p = Profile.p, scope = rankScope === 'land' ? p.country : rankScope;
-    const mine = document.createElement('span'); const b = document.createElement('b'); b.textContent = p.stats.rp; const myRk = Progress.rank(), rb = document.createElement('b'); rb.textContent = myRk.name; rb.style.color = myRk.col; mine.append('Deine Ranglistenpunkte: ', b); me.appendChild(mine);
-    const base = Net && Net.server();
-    if (!base) { info.textContent = 'Für Ranglisten braucht das Spiel den Party-Server im Internet (siehe Anleitung). Deine Punkte werden trotzdem gezählt.'; return; }
+    const body = $('rankBody'), info = $('rankInfo'), me = $('rankMe'), p = Profile.p, n = ++rankLoad; body.textContent = ''; me.textContent = '';
+    const mine = document.createElement('span'), b = document.createElement('b'); b.textContent = p.stats.rp; mine.append('Deine Ranglistenpunkte: ', b); me.appendChild(mine);
+    if (!Acc) { info.textContent = 'Die Rangliste ist hier nicht verfügbar.'; return; }
+    const wo = rankScope === 'eu' ? 'in Europa' : rankScope === 'land' ? '(' + landName() + ')' : 'weltweit';
     info.textContent = 'Lade …';
     try {
-      const r = await Profile.top(base, scope);
-      if (!$('ranks').hidden && (rankScope === 'land' ? p.country : rankScope) !== scope) return;
-      const nm = scope === 'world' ? 'weltweit' : scope === 'eu' ? 'in Europa' : 'in ' + Profile.countryName(scope);
-      info.textContent = r.total ? r.total.toLocaleString('de-DE') + ' Spieler ' + nm + '. Punkte gibt es für Siege und KOs – gegen stärkere Gegner mehr.' : 'Noch niemand ' + nm + ' in der Rangliste. Gewinn einen Kampf und sei der Erste!';
-      (r.list || []).forEach(e => {
-        const tr = document.createElement('tr'); if (r.me && e.r === r.me.r) tr.className = 'me';
-        const name = document.createElement('td'); name.textContent = String(e.n); { const rk = Progress.rankOf(Number(e.p) || 0), s = document.createElement('span'); s.className = 'rankb'; s.style.color = rk.col; s.textContent = rk.name; name.appendChild(s); } if (e.t) { const s = document.createElement('small'); s.textContent = String(e.t); name.appendChild(s); }
-        [e.r + '.', null, Profile.countryName(String(e.c)), Number(e.p).toLocaleString('de-DE'), e.w].forEach(v => { if (v === null) { tr.appendChild(name); return; } const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
+      const r = await Acc.topList(rankScope); if (n !== rankLoad || $('ranks').hidden) return;
+      info.textContent = (r.list.length ? 'Die besten ' + (r.list.length < 100 ? '' : '100 ') + 'Spieler ' + wo + '. ' : 'Noch niemand in dieser Rangliste. ') + 'Nur angemeldete Spieler stehen hier, keine Bots. Punkte gibt es für Siege und KOs – gegen stärkere Gegner mehr.' + (Acc.user ? '' : ' Du spielst als Gast: Melde dich in den Einstellungen an, dann stehst du auch hier.');
+      r.list.forEach((e, i) => {
+        const tr = document.createElement('tr'); if (r.id && e.user_id === r.id) tr.className = 'me';
+        const name = document.createElement('td'), rk = Progress.rankOf(Number(e.rank_points) || 0), s = document.createElement('span'); name.textContent = String(e.display_name);
+        s.className = 'rankb'; s.style.color = rk.col; s.textContent = rk.name; name.appendChild(s);
+        [(i + 1) + '.', null, e.level, Number(e.rank_points).toLocaleString('de-DE'), e.wins].forEach(v => { if (v === null) { tr.appendChild(name); return; } const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
         body.appendChild(tr);
       });
-      if (r.me) { const s = document.createElement('span'); const bb = document.createElement('b'); bb.textContent = r.me.r + '.'; s.append('Dein Platz ' + nm + ': ', bb); me.appendChild(s); }
-    } catch (e) { info.textContent = 'Ranglisten gerade nicht erreichbar. ' + (e && e.name === 'AbortError' ? 'Der Server antwortet nicht.' : (e && e.message) || ''); }
+      if (r.me) { const s = document.createElement('span'), bb = document.createElement('b'); bb.textContent = r.me + '.'; s.append('Dein Platz ' + wo + ': ', bb); me.appendChild(s); }
+    } catch (e) { if (n === rankLoad) info.textContent = 'Rangliste gerade nicht erreichbar. ' + ((e && e.message) || ''); }
   }
   $('btnRanks').onclick = openRanks;
   $('btnRankReload').onclick = loadRanks;

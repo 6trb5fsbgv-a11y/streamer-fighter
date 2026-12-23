@@ -1,6 +1,6 @@
 {
-    "version":  "1.9.4",
-    "notes":  "Neuer Admin-Kämpfer God_knax: ab Level 100 für alle, mit den stärksten Kräften.",
+    "version":  "1.9.5",
+    "notes":  "Online-Rangliste mit allen angemeldeten Spielern, neuer Admin-Skin, Verschenken nur noch im Shop.",
     "files":  [
                   "fonts/chakra-petch-latin-400-normal.woff2",
                   "fonts/chakra-petch-latin-600-normal.woff2",

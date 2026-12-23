@@ -98,6 +98,7 @@ window.SF = window.SF || {};
   async function push(keepalive) {
     pushTimer = 0;
     if (!(await fresh())) return;
+    postScore();
     const s = raw.get(PROFILE_KEY); if (!s || s === lastPushed) return;
     let save; try { save = JSON.parse(s); } catch (e) { return; }
     const stamp = new Date().toISOString();
@@ -107,6 +108,45 @@ window.SF = window.SF || {};
       raw.set(SYNC_KEY, stamp); lastPushed = s; A.status = 'In der Cloud gespeichert'; A._emit();
     } catch (e) { A.status = 'Cloud-Speichern hat nicht geklappt: ' + e.message; A._emit(); }
   }
+  // ---------- Weltweite Rangliste: jeder angemeldete Spieler hat genau eine Zeile (Name, Level, Punkte, Siege) ----------
+  let lastScore = '';
+  // Sprache des Geräts (das Spiel selbst gibt es nur auf Deutsch) und Kontinent (aus dem Land im Profil, sonst aus der Zeitzone)
+  A.lang = () => { const m = /^[a-z]{2,3}/i.exec((navigator.languages && navigator.languages[0]) || navigator.language || 'de'); return m ? m[0].toLowerCase() : 'de'; };
+  A.continent = function () {
+    const c = SF.Profile.p.country, k = SF.Profile.COUNTRIES.find(x => x[0] === c), M = { US: 'NA', CA: 'NA', MX: 'NA', BR: 'SA', AU: 'OC', JP: 'AS' };
+    if (k && k[2]) return 'EU'; if (M[c]) return M[c];
+    let z = ''; try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* unbekannt */ }
+    if (/^America\/(Argentina|Sao_Paulo|Bogota|Lima|Santiago|Caracas|La_Paz|Montevideo|Asuncion|Guayaquil|Bahia|Fortaleza|Recife|Manaus|Belem)/.test(z)) return 'SA';
+    return ({ America: 'NA', Asia: 'AS', Africa: 'AF', Australia: 'OC', Pacific: 'OC' })[z.split('/')[0]] || 'EU';
+  };
+  async function postScore() {
+    try {
+      const p = SF.Profile && SF.Profile.p; if (!p || !p.name || !session || blockSave) return;
+      const lim = (v, a, b) => Math.max(a, Math.min(b, Math.round(+v || 0)));
+      const row = { user_id: session.user.id, display_name: String(p.name).trim().slice(0, 24) || 'Spieler', level: lim(SF.Progress.level(), 1, 1000), rank_points: lim(p.stats.rp, 0, 1e6), wins: lim(p.stats.wins, 0, 1e7), lang: A.lang(), continent: A.continent() };
+      const k = JSON.stringify(row); if (k === lastScore) return;
+      lastScore = k;
+      try { // erst die eigene Zeile ändern; gibt es noch keine, eine anlegen
+        const val = Object.assign({}, row, { updated_at: new Date().toISOString() }), upd = Object.assign({}, val); delete upd.user_id;
+        const hit = await call('/rest/v1/leaderboard?select=user_id&user_id=eq.' + row.user_id, { method: 'PATCH', auth: true, headers: { Prefer: 'return=representation' }, body: upd });
+        if (!hit || !hit.length) await call('/rest/v1/leaderboard', { method: 'POST', auth: true, headers: { Prefer: 'return=minimal' }, body: val });
+      }
+      catch (e) { lastScore = ''; }
+    } catch (e) { /* Rangliste ist nicht wichtig genug, um das Speichern zu stören */ }
+  }
+  // Die besten 100 (weltweit, in Europa oder in der eigenen Sprache). Lesen darf jeder, auch Gäste.
+  A.topList = async function (scope) {
+    const flt = scope === 'eu' ? '&continent=eq.EU' : scope === 'land' ? '&lang=eq.' + A.lang() : '';
+    if (session && await fresh()) await postScore();
+    const rows = (await call('/rest/v1/leaderboard?select=user_id,display_name,level,rank_points,wins&order=rank_points.desc,level.desc,wins.desc&limit=100' + flt)) || [];
+    const id = session && session.user.id, i = rows.findIndex(r => r.user_id === id);
+    let me = i >= 0 ? i + 1 : 0;
+    if (id && !me && (scope !== 'eu' || A.continent() === 'EU')) { // nicht unter den ersten 100: zählen, wie viele mehr Punkte haben
+      const p = SF.Profile.p, more = await call('/rest/v1/leaderboard?select=user_id&limit=1000&rank_points=gt.' + Math.max(0, p.stats.rp | 0) + flt);
+      me = more && more.length < 1000 ? more.length + 1 : 0;
+    }
+    return { list: rows, me, id };
+  };
   function schedulePush() { if (pushTimer) clearTimeout(pushTimer); pushTimer = setTimeout(push, 2500); }
   async function flush() { if (pushTimer) { clearTimeout(pushTimer); pushTimer = 0; } await push(); }
   A.flush = flush;
@@ -155,7 +195,7 @@ window.SF = window.SF || {};
       // Auf einem anderen Gerät weitergespielt? Dann den neueren Cloud-Stand holen.
       if (hasSave(row) && row.updated_at && new Date(row.updated_at).toISOString() !== raw.get(SYNC_KEY) && new Date(row.updated_at) > new Date(raw.get(SYNC_KEY) || 0)) { restore(row); return { reload: true }; }
       if (row) { const p = SF.Profile && SF.Profile.p; if (p && applyCloudFlags(p, row)) SF.Profile.save(); }
-      if (!hasSave(row)) { lastPushed = ''; schedulePush(); }
+      if (!hasSave(row)) { lastPushed = ''; schedulePush(); } else postScore();
     } catch (e) { /* offline: lokal weiterspielen */ }
     return null;
   };
