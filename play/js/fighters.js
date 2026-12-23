@@ -66,6 +66,7 @@ window.SF = window.SF || {};
     weight Gewicht, run Laufen, air Luftgeschwindigkeit, jump Sprungkraft, grav Schwerkraft, fall Fallgeschwindigkeit,
     jumps Anzahl Sprünge, power Schlagkraft, nb/up/down Spezialattacken
   */
+  const ADMIN_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACxElEQVR4Xu3Zv2tTURTA8VBCCcXBQRwcxNXFFMWlg5Ojo7tDjLRUGzEF8Y/wX3AVF/E/KELxL+jQQEKWkCXkF2mb8XpPuC/cfl/6YnyPe5/P+4EDTXvOPee8vkdpUto/Plbvm3uqWj1S9fprVWs01Nv6B9Xcb6h685FKq5R3tcY7VW0eqoOjpqo+2VVPH++qnY/6Irz5pF4d1LjPxtgvd+qlkgx5Y6Rltcqt2NJ2pGX1ya3Y0nakZfXJrdjSdqRl9cmt2NJ2pGX1ya3Y0nakZfXJJw7sGudxjgO5xnmc40BUqVRWPgryPflZWpzHOQ5E//0FED+/7K2MLHAe5zjQKj8+P1wZWeA8znGgJL90ukSWOI9zHCjJd50ukSXO48XJyUn57OzsVqvVusMBibXE/E3xPGJ+ZD6fL4L5G9HnbPFgYo2t2+2m/rPAM4n5kcvLS3V1dbW2fi0eTMyP6Dto+/z8/B7zN8VzifmR2WyW7gLIY9Dv9//6EZAL0G637zJ/U9F5+sstfUfd7nQ6982dVdZx4x02mUwWF0HnPuj1ei913fPBYCC/kG17zhgeVBSymsR4PH6mX5a59xILi0JWkxgOh1/1nb3DvZdYWBSymoR+DL7pl1vce4mFRSGrSYxGoxfc+RoWFoWsZtarcOdrWFgUspqJZCwsClnNRDIWFoWsZiIZC4tCVjORjIVFIauZSMbCojg9PV0E941hYVFk8u9xEARBEARBEARBEPxb/vj9gCBjfGOCmE/Mj8ibGxcXF2vrvePgxHxifkQ+/5dPgJmfOxycmE/Mj0ynU/mgc229dxycmE/Mj4xGo0Uw3zsO6oq0NuEXB3NFWpvwi4O5Iq1N+MXBXJHWJvziYK5IaxN+cTBXpLUJvziYK9LahF8czBVpbcIvDuaKtDbhFwdzRVqb8IuDuZL2//209UsczJWsPv//DbI2a+M9HVkPAAAAAElFTkSuQmCC';
   const ROSTER = [
     { id: 'blitz', name: 'BlitzBernd', tag: 'Speedrunner', color: '#ffd21f',
       skin: { skin: '#f0b88a', hair: '#2b1d14', fringe: 1, shirt: '#ffd21f', stripe: '#111111', stripeY: 6, hoodie: 1, pants: '#1b1b24', shoes: '#ffd21f', headset: '#151515', headsetGlow: '#ffe95a', mic: 1, logo: '#111111', logo2: '#ffd21f', eyes: '#2b7bd8' },
@@ -196,7 +197,13 @@ window.SF = window.SF || {};
     { id: 'wikinger', name: 'Wiki-Wotan', tag: 'Donnerbart', color: '#c8862a', lvl: 55,
       skin: { skin: '#eab890', hair: '#d8701a', beard: '#d8701a', horns: '#fff4d8', hat: '#8a929e', hatBand: '#d8a830', shirt: '#5a3a22', jacket: '#8a6a44', pants: '#3a3a44', shoes: '#5a3a22', belt: '#d8a830', gloves: '#5a3a22', eyes: '#3a7ac8' },
       st: { weight: 1.27, run: 6.7, air: 4.4, jump: 13.8, grav: 0.63, fall: 12.9, jumps: 2, power: 1.19 }, nb: 'bolt', up: 'rocket', down: 'pound',
-      bio: 'Plündert keine Dörfer mehr, nur noch Ranglisten.' }
+      bio: 'Plündert keine Dörfer mehr, nur noch Ranglisten.' },
+    // Admin-Kämpfer: für alle ab Level 100, immer mit den stärksten Kräften. Bleibt am Ende der Liste, steht in der Auswahl aber ganz vorn.
+    { id: 'admin', name: 'God_knax', tag: 'Admin', lvl: 100, color: '#ff3b3b',
+      gear: { atk: 'a_neth', spec: 's_fire', spec2: 's_tnt', shield: 'h_mirror', ultra: 'u_meteor' },
+      skin: { skin: '#f4f4f4', shirt: '#ffffff', pants: '#e8e8e8', shoes: '#ffb02e', eyes: '#111111' }, slim: true, png: ADMIN_PNG,
+      st: { weight: 1.22, run: 8.7, air: 5.8, jump: 15.6, grav: 0.6, fall: 12.5, jumps: 3, power: 1.18 }, nb: 'star', up: 'teleport', down: 'bomb',
+      bio: 'Der Chef persönlich. Hat immer die stärksten Kräfte.' }
   ];
 
   // Vorlage für eigene Skins (64×64-PNG)
@@ -208,6 +215,7 @@ window.SF = window.SF || {};
 
   function buildSkins() {
     ROSTER.forEach((c, i) => { c.skinObj = SF.Skins.makeSkin(SF.Skins.paintHuman(c.skin, 1234 + i * 977), { slim: !!c.skin.hairLong }); });
+    ROSTER.forEach(c => { if (!c.png) return; const im = new Image(); im.onload = () => { c.skinObj = SF.Skins.makeSkin(im, { slim: !!c.slim }); }; im.src = c.png; }); // fertige Skin-Bilder
     CUSTOM.skinObj = SF.Skins.makeSkin(SF.Skins.paintHuman({ skin: '#c89070', hair: '#3a2a1a', shirt: '#30b0a8', pants: '#3a3aa0', shoes: '#555555', eyes: '#4a4aff' }, 77), { slim: false });
   }
 

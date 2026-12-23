@@ -1,6 +1,6 @@
 {
-    "version":  "1.9.3",
-    "notes":  "Verschenken geht jetzt auch direkt im Inventar.",
+    "version":  "1.9.4",
+    "notes":  "Neuer Admin-Kämpfer God_knax: ab Level 100 für alle, mit den stärksten Kräften.",
     "files":  [
                   "fonts/chakra-petch-latin-400-normal.woff2",
                   "fonts/chakra-petch-latin-600-normal.woff2",

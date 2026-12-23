@@ -462,7 +462,7 @@
     if (m.t === 'me') { // Name und Ausrüstung des Freundes
       n.me = { name: Profile.cleanName(m.name) || 'Freund', hat: validCos(m.hat, 'hat'), trail: validCos(m.trail, 'trail'), title: validCos(m.title, 'title'),
         atk: validCos(m.atk, 'atk'), spec: validCos(m.spec, 'spec'), spec2: validCos(m.spec2, 'spec'), shield: validCos(m.shield, 'shield'), ultra: validCos(m.ultra, 'ultra'),
-        em1: validCos(m.em1, 'emote'), em2: validCos(m.em2, 'emote'), em3: validCos(m.em3, 'emote'), em4: validCos(m.em4, 'emote'), lvl: Math.max(1, Math.min(999, m.lvl | 0)) };
+        em1: validCos(m.em1, 'emote'), em2: validCos(m.em2, 'emote'), em3: validCos(m.em3, 'emote'), em4: validCos(m.em4, 'emote'), lvl: Math.max(1, Math.min(999, m.lvl | 0)), adm: m.adm === 1 };
       if (scene === 'select' && !isOpen('custom')) renderSlots(); else { renderParty(); sendLobby(); }
       return;
     }
@@ -479,6 +479,7 @@
       if (typeof m.ax === 'number' && typeof m.ay === 'number') n.aim = [Math.max(0, Math.min(1, m.ax)), Math.max(0, Math.min(1, m.ay))];
     } else if (m.t === 'pick') {
       const i = m.i | 0, max = custom.skin !== Fighters.CUSTOM.skinObj ? CUSTOM_I : CUSTOM_I - 1;
+      if (!netMay(si, i)) { n.link.send({ t: 'picked', i: slots[si].char }); return; }
       if (i >= 0 && i <= max && scene !== 'battle') {
         slots[si].char = i; n.link.send({ t: 'picked', i });
         if (scene === 'select' && !isOpen('custom')) { Audio.play('menu'); renderRoster(); renderSlots(); }
@@ -606,7 +607,7 @@
     if (m.t === 'hello') {
       g.slot = Math.max(0, Math.min(3, m.slot | 0)); g.roster = Array.isArray(m.roster) ? m.roster.slice(0, 80) : []; g.pick = m.char | 0;
       renderPicks(g);
-      const p = Profile.p; g.link.send(Object.assign({ t: 'me', name: myName(), lvl: Progress.level() }, p.eq));
+      const p = Profile.p; g.link.send(Object.assign({ t: 'me', name: myName(), lvl: Progress.level(), adm: (p.chars || []).includes(ADM) ? 1 : 0 }, p.eq));
       renderEmoBar('joinEmo', i => g.link.send({ t: 'emo', i }));
     } else if (m.t === 'lobby') renderGuestLobby(m);
     else if (m.t === 'lemo') lobbyEmote(String(m.n || '?').slice(0, 16), { ico: String(m.ico || '').slice(0, 8), name: String(m.txt || '').slice(0, 24) }, false);
@@ -679,20 +680,22 @@
   const PICK_EVERY = 5;
   const charId = i => ALL[i] && ALL[i].id;
   const isUnlocked = i => i >= CUSTOM_I || !!Profile.p.allChars || (ALL[i] && ALL[i].lvl && Progress.level() >= ALL[i].lvl) || (Profile.p.chars || []).includes(charId(i));
+  const ADM = 'admin', admI = () => ALL.findIndex(c => c.id === ADM);
   const lvlLocked = i => !isUnlocked(i) && ALL[i] && ALL[i].lvl;
   const lockedIdx = () => ALL.map((c, i) => i).filter(i => !isUnlocked(i) && !lvlLocked(i));
   const nextPickLvl = () => ((Profile.p.charPicks | 0) + 1) * PICK_EVERY;
   // Gesperrte Kämpfer darf nur der eigene Spieler nicht nehmen; CPU-Gegner und Online-Freunde schon
-  const mayUse = (sl, i) => sl.type !== 'human' || sl.ctrl === 'net' || isUnlocked(i);
+  const netMay = (si, i) => { const me = links[si] && links[si].me; return !ALL[i] || ALL[i].id !== ADM || !!(me && (me.lvl >= ALL[i].lvl || me.adm)); }; // Admin-Kämpfer: Freunde brauchen selbst Level 100
+  const mayUse = (sl, i) => sl.type !== 'human' || (sl.ctrl === 'net' ? netMay(slots.indexOf(sl), i) : isUnlocked(i));
   function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
   function unlockInit() {
-    const p = Profile.p, ids = ALL.map(c => c.id);
+    const p = Profile.p, ids = ALL.map(c => c.id).filter(id => id !== ADM);
     if (!Array.isArray(p.chars)) {
       // Bestehende Spielstände: so viele Kämpfer, wie man mit seinem Level schon bekommen hätte
       const earned = Math.floor(Progress.level() / PICK_EVERY);
       p.chars = shuffle(ids).slice(0, Math.min(ids.length, 1 + earned)); p.charPicks = earned; p.charOffer = null;
     }
-    if (!p.chars.some(id => ids.includes(id))) p.chars.push(ids[(Math.random() * ids.length) | 0]);
+    if (!p.chars.some(id => id === ADM || ids.includes(id))) p.chars.push(ids[(Math.random() * ids.length) | 0]);
     p.skinKeys = p.skinKeys | 0;
     Profile.save();
   }
@@ -759,7 +762,8 @@
   }
   function renderRoster() {
     const box = $('roster'); box.textContent = '';
-    for (let i = 0; i <= CUSTOM_I; i++) {
+    const ord = ALL.map((c, i) => i).concat(CUSTOM_I), ai = admI(); if (ai > 0) ord.unshift(ord.splice(ai, 1)[0]); // Admin ganz vorn
+    for (const i of ord) {
       const isCustom = i === CUSTOM_I, def = isCustom ? Fighters.CUSTOM : ALL[i];
       const card = document.createElement('div'); card.className = 'card'; card.tabIndex = 0; const locked = !isCustom && !isUnlocked(i); if (locked) card.classList.add('locked');
       if (slots[activeSlot].char === i && slots[activeSlot].type !== 'off') card.classList.add('sel');
@@ -897,7 +901,7 @@
   $('btnSkinNoSave').onclick = () => { pendingSkin = null; $('skinSaveRow').hidden = true; $('skinStatus').textContent = 'Nicht gespeichert. Du kannst ihn trotzdem für diesen Kampf nehmen.'; };
   function openCustom() {
     show('custom', true); $('skinStatus').textContent = ''; $('skinSaveRow').hidden = true; renderMySkins();
-    opt($('customKit'), ALL.map((r, i) => [i, r.name]), custom.kit);
+    opt($('customKit'), ALL.map((r, i) => [i, r.name]).filter(o => ALL[o[0]].id !== ADM), custom.kit);
     $('customName').value = custom.name;
   }
   function applyCustom(skin, label) {
@@ -1007,7 +1011,7 @@
     Audio.init(); fixSlots();
     const rk = Progress.ranked(), lvl = [5, 6, 7, 7, 8, 8, 9, 9][rk.t];
     const own = ownerSlot(), me = own >= 0 ? slots[own] : { char: ALL.findIndex((c, i) => isUnlocked(i)), ctrl: isTouch ? 'touch' : 'kb1' };
-    let foe = (Math.random() * ALL.length) | 0; if (foe === me.char) foe = (foe + 1) % ALL.length;
+    let foe = (Math.random() * ALL.length) | 0; while (foe === me.char || ALL[foe].id === ADM) foe = (foe + 1) % ALL.length;
     const list = [
       { si: 0, owner: true, type: 'human', ctrl: me.ctrl === 'net' ? 'kb1' : me.ctrl, char: me.char, lvl: 0 },
       { si: 1, owner: false, type: 'cpu', ctrl: '', char: foe, lvl }
