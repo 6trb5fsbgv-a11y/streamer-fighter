@@ -281,7 +281,7 @@ window.SF = window.SF || {};
     ctx.restore();
   }
 
-  // Skin per Spielername laden (nur private Version) (funktioniert, wenn die Seite externe Bilder laden darf)
+  // Skin per Spielername laden (funktioniert, wenn die Seite externe Bilder laden darf)
   function loadImage(url, cors) {
     return new Promise((res, rej) => {
       const im = new Image(); if (cors) im.crossOrigin = 'anonymous';

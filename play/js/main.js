@@ -2030,16 +2030,18 @@
 
   // Zustand bei einer neuen Version behalten (nur Einstellungen)
   const hot = window.claude && window.claude.hot;
-  // Streamer-Figuren gibt es nur, wenn js/streamers.js mitgeliefert wird (lokale/Desktop-Version)
+  // Streamer-Figuren (js/streamers.js). Die Vorschau auf der Website zeigt nur die erfundenen Figuren.
   function loadStreamers(done) {
+    if (/^#demo/.test(location.hash)) { done(); return; }
     const s = document.createElement('script'); s.src = 'js/streamers.js';
     s.onload = () => {
       if (SF.STREAMERS) {
         ALL = SF.STREAMERS.concat(ROSTER); CUSTOM_I = ALL.length; $('skinNameRow').hidden = false;
-        $('titleNote').textContent = 'Mit den echten Skins deutscher Streamer – nur für den privaten Gebrauch. Eigene Skins lädst du in der Figurenauswahl über „Eigener Skin“.';
+        $('titleNote').textContent = 'Inoffizielles Fan-Spiel: nicht mit den gezeigten Streamern, Mojang oder Microsoft verbunden und nicht von ihnen unterstützt. Eigene Skins lädst du in der Figurenauswahl über „Eigener Skin“.';
         SF.loadStreamerSkins(() => { if (scene === 'select' && !isOpen('custom')) { renderRoster(); renderSlots(); } });
       }
-      done();
+      if (/\.github\.io$/.test(location.hostname)) { done(); return; }
+      const q = document.createElement('script'); q.src = 'js/privat.js'; q.onload = q.onerror = () => done(); document.body.appendChild(q); // gibt es nur in der privaten App
     };
     s.onerror = () => done();
     document.body.appendChild(s);
