@@ -1,6 +1,6 @@
 {
-    "version":  "1.9.0",
-    "notes":  "Sub-Bomben mit echten Bomben, ACHTUNG RAID!, 4 neue Inseln, 14 neue Kämpfer, Wasser, Countdown im Shop und bei den Aufgaben.",
+    "version":  "1.9.1",
+    "notes":  "Party beitreten klappt jetzt zuverlässig, Club-Einladung kommt nur noch einmal, Handy-Ansicht oben aufgeräumt.",
     "files":  [
                   "fonts/chakra-petch-latin-400-normal.woff2",
                   "fonts/chakra-petch-latin-600-normal.woff2",

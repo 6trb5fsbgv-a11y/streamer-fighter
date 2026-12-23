@@ -289,6 +289,8 @@ body.demo>*:not(#cv){display:none!important}
 .skipchk{font-size:14px;color:var(--ink);display:flex;gap:8px;align-items:center;background:rgba(14,8,32,.7);padding:6px 12px;border-radius:6px}
 #btnIntroSkip{position:absolute;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));background:rgba(14,8,32,.8);border:2px solid var(--line);font-weight:700}
 @media(max-height:520px){#intro .gate{gap:12px}.startbtn{padding:14px 24px}}
+/* Handy hochkant: Leiste oben bricht um, Freunde-Knopf verdeckt den Titel nicht */
+@media(max-width:600px){#fbox>button{white-space:nowrap}.topbar{top:calc(62px + env(safe-area-inset-top,0px));left:8px;right:8px;flex-wrap:wrap;justify-content:flex-end;gap:6px;font-size:13px}.topbar>*{white-space:nowrap}#select{padding-top:64px}}
 @media(prefers-reduced-motion:reduce){.startbtn{animation:none}}
 @media(prefers-reduced-motion:reduce){.blink,#chat .dot{animation:none}#chat li{animation:none}}
 .authf label{display:flex;flex-direction:column;gap:4px;margin:8px 0;text-align:left}

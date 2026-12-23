@@ -194,6 +194,7 @@ window.SF = window.SF || {};
   function note(x) {
     if (x.type === 'req') S.notes = S.notes.filter(o => !(o.type === 'req' && o.id === x.id));
     if (x.type === 'inv') S.notes = S.notes.filter(o => !(o.type === 'inv' && o.id === x.id));
+    if (x.type === 'club') S.notes = S.notes.filter(o => !(o.type === 'club' && o.cid === x.cid)); // kommt über beide Vermittler
     x.t = Date.now(); S.notes.push(x); if (S.notes.length > 6) S.notes.shift();
     if (SF.Friends.onnote) SF.Friends.onnote(x);
     changed();

@@ -215,77 +215,112 @@ window.SF = window.SF || {};
   const relayOK = typeof WebSocket !== 'undefined' && !!(window.crypto && crypto.subtle && crypto.getRandomValues);
 
   // Gleiche Schnittstelle wie Party (create, join, send, leave, onmsg, onclose)
+  // Der Host ist bei allen Vermittlern gleichzeitig: hakt einer, finden ihn die Freunde über den anderen.
   class RelayParty {
-    constructor() { this.code = ''; this.alive = false; this.host = false; this.me = ''; this.guests = new Set(); this.onmsg = null; this.onclose = null; this.mq = null; this.k = null; }
+    constructor() { this.code = ''; this.alive = false; this.host = false; this.me = ''; this.guests = new Set(); this.onmsg = null; this.onclose = null; this.mqs = []; this.k = null; this.busy = 0; this.seen = new Set(); }
+    // Alles läuft über beide Vermittler: doppelte Nachrichten nur einmal annehmen
+    _twice(m) { if (!m.i) return false; if (this.seen.has(m.i)) return true; this.seen.add(m.i); return false; }
     async create() {
       if (!relayOK) throw new Error('Partys gehen in dieser Version nicht.');
-      for (const url of RELAYS) {
-        for (let tries = 0; tries < 4; tries++) {
-          const code = newCode(), k = await codeKeys(code), mq = new Mqtt(url);
-          try { await mq.connect('sfh' + rid(6), { topic: k.topic + '/all', msg: await seal(k.key, { k: 'closed' }) }); }
-          catch (e) { break; } // dieser Vermittler geht nicht: nächsten probieren
-          // Gibt es den Code gerade schon? Dann antwortet der andere Host.
-          const nonce = rid(6); let taken = false;
-          mq.onpub = async (t, b) => { const m = await open(k.key, b); if (m && m.k === 'taken') taken = true; };
-          await mq.sub(k.topic + '/p/' + nonce);
-          mq.pub(k.topic + '/h', await seal(k.key, { k: 'probe', f: nonce }));
-          await wait(1200);
-          if (taken) { mq.close(); continue; }
-          this.code = code; this.k = k; this.mq = mq; this.host = true; this.me = 'h'; this.alive = true;
-          mq.onpub = (t, b) => this._hostMsg(t, b);
-          mq.onclose = () => this._lost();
-          await mq.sub(k.topic + '/h');
-          return code;
-        }
+      for (let tries = 0; tries < 4; tries++) {
+        const code = newCode(), k = await codeKeys(code), st = { taken: false, off: false };
+        let left = RELAYS.length;
+        const ok = await new Promise(done => RELAYS.forEach(url => this._hostOpen(url, k, st).then(mq => {
+          if (mq && !st.off) {
+            if (!this.alive) { this.code = code; this.k = k; this.host = true; this.me = 'h'; this.alive = true; }
+            this._hostUse(mq, url); done(true);
+          } else if (mq) mq.close();
+          if (--left === 0) done(false);
+        })));
+        if (ok) return code;
+        st.off = true;
+        if (!st.taken) break;
       }
       throw new Error('Keine Verbindung zum Party-Dienst. Prüf deine Internetverbindung.');
     }
-    async _hostMsg(topic, bytes) {
+    // Bei einem Vermittler anmelden; null = geht nicht oder Code dort schon vergeben
+    async _hostOpen(url, k, st) {
+      const mq = new Mqtt(url);
+      try { await mq.connect('sfh' + rid(6), { topic: k.topic + '/all', msg: await seal(k.key, { k: 'closed', w: 1 }) }); } catch (e) { return null; }
+      if (st) { // Gibt es den Code gerade schon? Dann antwortet der andere Host.
+        const nonce = rid(6); let taken = false;
+        mq.onpub = async (t, b) => { const m = await open(k.key, b); if (m && m.k === 'taken') taken = true; };
+        await mq.sub(k.topic + '/p/' + nonce);
+        mq.pub(k.topic + '/h', await seal(k.key, { k: 'probe', f: nonce }));
+        await wait(1200);
+        if (taken) { st.taken = true; mq.close(); return null; }
+      }
+      return mq.open ? mq : null;
+    }
+    _hostUse(mq, url) {
+      if (!this.alive) { mq.close(); return; }
+      this.mqs.push(mq);
+      mq.onpub = (t, b) => this._hostMsg(mq, b);
+      mq.onclose = () => { this.mqs = this.mqs.filter(x => x !== mq); this._hostBack(url); };
+      mq.sub(this.k.topic + '/h');
+    }
+    // Verbindung zu einem Vermittler weg: neu anmelden, der Party-Code bleibt gültig
+    async _hostBack(url) {
+      this.busy++;
+      for (let i = 0; i < 6 && this.alive; i++) {
+        await wait(1500 + i * 1500); if (!this.alive) break;
+        const mq = await this._hostOpen(url, this.k, null);
+        if (mq) { this.busy--; this._hostUse(mq, url); return; }
+      }
+      this.busy--;
+      if (!this.mqs.length && !this.busy) this._lost();
+    }
+    async _hostMsg(mq, bytes) {
       const m = await open(this.k.key, bytes); if (!m || !this.alive) return;
       const f = String(m.f || '').slice(0, 32);
-      if (m.k === 'probe') this.mq.pub(this.k.topic + '/p/' + f, await seal(this.k.key, { k: 'taken' }));
+      if (m.k === 'probe') mq.pub(this.k.topic + '/p/' + f, await seal(this.k.key, { k: 'taken' }));
       else if (m.k === 'ping' && /^g[0-9a-f]{12}$/.test(f)) {
-        this.mq.pub(this.k.topic + '/g/' + f, await seal(this.k.key, { k: 'pong' }));
+        // Spiele vor 1.9.1 melden sich bei jedem Vermittler unter anderem Namen: nur einmal annehmen
+        if (m.v !== 2 && mq !== this.mqs[0]) return;
+        mq.pub(this.k.topic + '/g/' + f, await seal(this.k.key, { k: 'pong' }));
         if (!this.guests.has(f)) { this.guests.add(f); if (this.onmsg) this.onmsg({ from: 'srv', t: 'join', who: f }); }
-      } else if (m.k === 'data' && this.guests.has(f) && m.d && typeof m.d === 'object') { if (this.onmsg) this.onmsg(Object.assign({}, m.d, { from: f })); }
+      } else if (m.k === 'data' && this.guests.has(f) && m.d && typeof m.d === 'object') { if (!this._twice(m) && this.onmsg) this.onmsg(Object.assign({}, m.d, { from: f })); }
       else if (m.k === 'leave' && this.guests.has(f)) { this.guests.delete(f); if (this.onmsg) this.onmsg({ from: 'srv', t: 'left', who: f }); }
     }
     async join(code) {
       if (!relayOK) throw new Error('Partys gehen in dieser Version nicht.');
-      code = cleanCode(code); const k = await codeKeys(code);
+      code = cleanCode(code); const k = await codeKeys(code), me = 'g' + rid(6);
       // Alle Vermittler gleichzeitig fragen – wer zuerst vom Host Antwort bekommt, gewinnt
-      let reached = 0, won = false, left = RELAYS.length, done;
+      let reached = 0, won = false, gave = false, left = RELAYS.length, done;
       const result = new Promise(r => { done = r; });
       const fail = () => { if (--left === 0 && !won) done(false); };
       RELAYS.forEach(async url => {
-        const me = 'g' + rid(6), mq = new Mqtt(url);
+        const mq = new Mqtt(url);
         try { await mq.connect('sf' + me, { topic: k.topic + '/h', msg: await seal(k.key, { k: 'leave', f: me }) }); } catch (e) { fail(); return; }
-        reached++;
+        if (gave || (won && !this.alive)) { mq.close(); return; }
+        reached++; this.mqs.push(mq);
+        mq.onclose = () => { this.mqs = this.mqs.filter(x => x !== mq); if (won && !this.mqs.length) this._lost(); };
         mq.onpub = async (t, b) => {
           const m = await open(k.key, b); if (!m) return;
-          if (m.k === 'pong') { if (!won) { won = true; Object.assign(this, { code, k, mq, me, alive: true }); mq.onclose = () => this._lost(); done(true); } return; }
-          if (this.mq !== mq || !this.alive) return;
-          if (m.k === 'closed') { this.alive = false; mq.close(); if (this.onclose) this.onclose(); }
-          else if (m.k === 'data' && m.d && typeof m.d === 'object' && this.onmsg) this.onmsg(Object.assign({}, m.d, { from: 'h' }));
+          if (!won && !gave && (m.k === 'pong' || m.k === 'data')) { won = true; Object.assign(this, { code, k, me, alive: true }); done(true); }
+          if (m.k === 'pong' || !this.alive) return;
+          if (m.k === 'closed') { if (m.w && this.mqs.length > 1) return; this.alive = false; this.mqs.forEach(x => x.close()); if (this.onclose) this.onclose(); }
+          else if (m.k === 'data' && m.d && typeof m.d === 'object' && !this._twice(m) && this.onmsg) this.onmsg(Object.assign({}, m.d, { from: 'h' }));
         };
         await mq.sub(k.topic + '/g/' + me); await mq.sub(k.topic + '/all');
-        const ping = await seal(k.key, { k: 'ping', f: me });
-        for (let i = 0; i < 8 && !won; i++) { if (i % 2 === 0) mq.pub(k.topic + '/h', ping); await wait(500); }
-        if (this.mq !== mq) mq.close();
+        const ping = await seal(k.key, { k: 'ping', f: me, v: 2 });
+        for (let i = 0; i < 20 && !won; i++) { if (i % 2 === 0) mq.pub(k.topic + '/h', ping); await wait(500); }
         fail();
       });
       if (await result) return;
+      gave = true; this.mqs.forEach(mq => mq.close());
       throw new Error(reached ? 'Diese Party gibt es nicht (mehr). Prüf den Code – der Host muss die Party offen haben.' : 'Keine Verbindung zum Party-Dienst. Prüf deine Internetverbindung.');
     }
     async send(to, data) {
       if (!this.alive) return;
-      const env = await seal(this.k.key, { k: 'data', f: this.me, d: data });
-      this.mq.pub(this.k.topic + (this.host ? '/g/' + to : '/h'), env);
+      const env = await seal(this.k.key, { k: 'data', f: this.me, d: data, i: rid(6) });
+      this.mqs.forEach(mq => mq.pub(this.k.topic + (this.host ? '/g/' + to : '/h'), env));
     }
     async leave() {
       if (!this.alive) return; this.alive = false;
-      try { this.mq.pub(this.k.topic + (this.host ? '/all' : '/h'), await seal(this.k.key, this.host ? { k: 'closed' } : { k: 'leave', f: this.me })); } catch (e) { /* egal */ }
-      setTimeout(() => this.mq.close(), 300);
+      const all = this.mqs;
+      try { const m = await seal(this.k.key, this.host ? { k: 'closed' } : { k: 'leave', f: this.me }); all.forEach(mq => mq.pub(this.k.topic + (this.host ? '/all' : '/h'), m)); } catch (e) { /* egal */ }
+      setTimeout(() => all.forEach(mq => mq.close()), 300);
     }
     _lost() { if (!this.alive) return; this.alive = false; if (this.onclose) this.onclose(); }
   }
