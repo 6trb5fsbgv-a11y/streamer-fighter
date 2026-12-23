@@ -1,6 +1,6 @@
 {
-    "version":  "1.9.2",
-    "notes":  "Gekaufte Sachen im Shop kannst du jetzt nochmal kaufen und einem Freund schenken.",
+    "version":  "1.9.3",
+    "notes":  "Verschenken geht jetzt auch direkt im Inventar.",
     "files":  [
                   "fonts/chakra-petch-latin-400-normal.woff2",
                   "fonts/chakra-petch-latin-600-normal.woff2",

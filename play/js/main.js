@@ -938,6 +938,7 @@
       if (cos) { f.hat = cos.hat ? Profile.hatFn(cos.hat) : null; f.trail = cos.trail || ''; }
       if (sl.owner) f.setGear(Profile.gear(Profile.p.eq));
       else if (sl.ctrl === 'net' && links[sl.si] && links[sl.si].me) f.setGear(Profile.gear(links[sl.si].me)); // Kräfte des Freundes
+      if (def.gear) f.setGear(Profile.gear(def.gear)); // Kämpfer mit festen Kräften
       if (sl.owner && training && Profile.p.admin && Profile.p.adminGod) f.godMode = true;
       f.pname = sl.owner ? myName() : sl.ctrl === 'net' && links[sl.si] && links[sl.si].me ? links[sl.si].me.name : '';
       f.net = sl.ctrl === 'net'; f.owner = !!sl.owner; f.si = sl.si;
@@ -1465,7 +1466,7 @@
   // Neue Ausrüstung sofort im laufenden Kampf übernehmen
   function applyOwnerGear() {
     const p = Profile.p;
-    G.fighters.forEach(f => { if (f.owner) { f.setGear(Profile.gear(p.eq)); f.hat = p.eq.hat ? Profile.hatFn(p.eq.hat) : null; f.trail = p.eq.trail || ''; } });
+    G.fighters.forEach(f => { if (f.owner) { f.setGear(Profile.gear(f.def.gear || p.eq)); f.hat = p.eq.hat ? Profile.hatFn(p.eq.hat) : null; f.trail = p.eq.trail || ''; } });
   }
   const secs = n => 'Abklingzeit ' + (Math.round(n / 6) / 10).toString().replace('.', ',') + ' s';
   const DEFAULT_GEAR = { atk: ['Standard-Angriff', 'Keine Pause'], spec: ['Eigene der Figur', 'Abklingzeit ca. 3 s'], spec2: ['Schneeball', secs(Engine.specCD('snow'))], shield: ['Standard-Schild', secs(60)], ultra: ['Hype-Welle', secs(Engine.ULTRAS.wave.cd)] };
@@ -1481,6 +1482,11 @@
       b.onclick = () => { lockKind = slot; syncLockTabs(); Audio.play('menu'); renderLocker(); };
       box.appendChild(b);
     });
+  }
+  // Auch im Inventar: Sachen aus dem Shop nochmal kaufen und verschenken (nicht mitten im Kampf)
+  function lockGift(d, it) {
+    if (it.src !== 'shop' || lockFromBattle) return;
+    const g = document.createElement('button'); g.className = 'owned'; g.textContent = '🎁 Verschenken'; g.onclick = () => openGiftItem(it); d.appendChild(g);
   }
   function renderLocker() {
     syncLockTabs(); renderLoadout();
@@ -1502,7 +1508,7 @@
       const on = p.eq[lockKind] === it.id; if (on) d.classList.add('eq');
       const b = document.createElement('button'); b.textContent = on ? 'Ausgerüstet' : other && p.eq[other] === it.id ? 'Tauschen (liegt auf ' + (other === 'spec' ? 'Spezial 1' : 'Spezial 2') + ')' : 'Ausrüsten';
       b.onclick = () => { Profile.equip(lockKind, it.id); Audio.play('select'); renderLocker(); };
-      d.appendChild(b);
+      d.appendChild(b); lockGift(d, it);
     })));
     if (!mine.length && lockKind !== 'title') { const n = document.createElement('p'); n.className = 'note'; n.textContent = 'Noch nichts hier – schau in den Shop oder spiel den Battle Pass.'; box.appendChild(n); }
   }
@@ -1520,7 +1526,7 @@
       const on = p.eq[emoSel] === it.id, where = Profile.EMO_SLOTS.find(s => p.eq[s] === it.id); if (on) d.classList.add('eq');
       const b = document.createElement('button'); b.textContent = on ? 'Liegt hier' : where ? 'Hierher tauschen' : 'Auf Emote ' + emoSel.slice(2) + ' legen';
       b.onclick = () => { if (where && where !== emoSel) p.eq[where] = p.eq[emoSel] || ''; Profile.equip(emoSel, it.id); Audio.play('select'); renderLocker(); };
-      d.appendChild(b);
+      d.appendChild(b); lockGift(d, it);
     })));
     const n = document.createElement('p'); n.className = 'note'; n.textContent = 'Mehr Emotes gibt es im Shop und als Level-Belohnung (Level 5, 10, 15 und 20).'; box.appendChild(n);
   }
