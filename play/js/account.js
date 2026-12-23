@@ -69,7 +69,7 @@ window.SF = window.SF || {};
   A.signUp = async function (email, password) {
     const j = await call('/auth/v1/signup?redirect_to=' + encodeURIComponent(SITE), { method: 'POST', body: { email: String(email).trim(), password } });
     if (j && j.access_token) { setSession(j); const r = await A.afterLogin(true); r.msg = 'Konto erstellt und angemeldet!'; return r; }
-    return { msg: 'Fast fertig! Wir haben dir eine E-Mail geschickt. Klick auf den Link darin und melde dich danach hier an.' };
+    return { msg: 'Fast fertig! Wir haben dir eine E-Mail geschickt. Klick auf den Link darin, geh dann zurück ins Spiel und melde dich hier an. Falls nach dem Klick „Website nicht erreichbar“ kommt: Das macht nichts, deine E-Mail ist trotzdem bestätigt.' };
   };
   A.signIn = async function (email, password) {
     setSession(await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: String(email).trim(), password } }));

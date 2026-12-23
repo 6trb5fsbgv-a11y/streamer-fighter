@@ -30,6 +30,7 @@ window.SF = window.SF || {};
     // Salto (Doppelsprung) und Drehung beim Zurückfliegen von unten
     if (f.state === 'air' && f.flipT > 0) { const k = 1 - f.flipT / 26; p = Object.assign({}, p, { na: 1.2, fa: -1.2, nl: 1.1, fl: 0.9, spin: -k * Math.PI * 2 }); }
     if (f.state === 'respawn' && f.y > -318) { const k = Math.min(1, (f.y + 320) / 960); p = Object.assign({}, p, { na: 2.6, fa: -2.6, nl: 0.2, fl: -0.2, spin: -(f.t * 0.35) * k }); }
+    if (f.sq) p = Object.assign({}, p, { squash: (p.squash || 0) + f.sq }); // Stauchen beim Landen, Strecken beim Absprung
     const n = f.dir > 0;
     return { rarm: n ? p.na : p.fa, larm: n ? p.fa : p.na, rleg: n ? p.nl : p.fl, lleg: n ? p.fl : p.nl, lean: p.lean, head: p.head, bob: p.bob, squash: p.squash, spin: p.spin };
   }
@@ -45,14 +46,19 @@ window.SF = window.SF || {};
     if (f.state === 'ledge') { /* Hände an der Kante */ }
     if (f.hitlag > 0 && f.state === 'hitstun') { x += (Math.random() - 0.5) * 8; y += (Math.random() - 0.5) * 4; }
     if (f.inv > 0 && f.inv < 999 && f.state !== 'respawn' && (frame >> 2) % 2) ctx.globalAlpha = 0.55;
-    // Schatten auf Plattform
-    if (f.ground) { ctx.fillStyle = 'rgba(20,10,40,0.3)'; ctx.fillRect(f.x - 24, f.ground.y - 3, 48, 5); }
+    drawShadow(ctx, f);
     const pose = poseFor(f);
+    // Bewegungsschatten bei hohem Tempo
+    const spd = Math.hypot(f.vx, f.vy);
+    if (spd > 13 && f.hitlag <= 0 && f.state !== 'respawn') for (let k = 2; k >= 1; k--) {
+      ctx.globalAlpha = 0.13 * (3 - k); Skins.drawFigure(ctx, f.skin, pose, x - f.vx * k * 1.5, y - f.vy * k * 1.5, f.dir, S, 'normal'); ctx.globalAlpha = 1;
+    }
     if (f.hat) pose.hat = f.hat; // Kopfbedeckung aus dem Spind
     const src = f.flash > 0 && (f.flash % 2 === 0) ? 'white' : 'normal';
     ctx.save();
     if (pose.spin) { ctx.translate(x, y - 50); ctx.rotate(pose.spin * f.dir); ctx.translate(-x, -(y - 50)); }
-    if (f.state === 'hitstun' && f.trail) { ctx.translate(x, y - 50); ctx.rotate(Math.atan2(f.vy, Math.abs(f.vx) + 0.01) * 0.6 * f.dir - 0.3 * f.dir); ctx.translate(-x, -(y - 50)); }
+    if (f.state === 'hitstun' && f.trail && f.hitstun > 24 && f.hitlag <= 0 && !f.ground) { f.spinA = (f.spinA || 0) + 0.14 * Math.min(2, spd / 12); ctx.translate(x, y - 50); ctx.rotate(-f.spinA * f.dir); ctx.translate(-x, -(y - 50)); } // Überschlag bei hartem Treffer
+    else if (f.state === 'hitstun' && f.trail) { ctx.translate(x, y - 50); ctx.rotate(Math.atan2(f.vy, Math.abs(f.vx) + 0.01) * 0.6 * f.dir - 0.3 * f.dir); ctx.translate(-x, -(y - 50)); }
     // Leuchten für Konter / Aufladen
     if (f.counter || f.charge > 0) {
       const g = ctx.createRadialGradient(x, y - 50, 10, x, y - 50, 90);
@@ -99,6 +105,38 @@ window.SF = window.SF || {};
     const gf = SF.G ? SF.G.frame : frame;
     if (f.emote && gf - f.emote.t < 150 && gf >= f.emote.t) drawBubble(ctx, f.x, ty - 18, f.emote.ico, f.emote.txt, gf - f.emote.t, f.color);
   }
+  // Weicher Schatten auf der Fläche darunter: je höher, desto kleiner und blasser
+  function drawShadow(ctx, f) {
+    let gy = f.ground ? f.ground.y : null;
+    if (gy === null) for (const s of [Stage.main].concat(Stage.plats)) if (f.x > s.x0 && f.x < s.x1 && s.y >= f.y - 2 && (gy === null || s.y < gy)) gy = s.y;
+    if (gy === null) return;
+    const h = Math.max(0, gy - f.y), k = Math.max(0, 1 - h / 460); if (k <= 0.05) return;
+    const w = 32 * (0.45 + 0.55 * k);
+    ctx.fillStyle = 'rgba(15,6,34,' + (0.16 * k).toFixed(3) + ')'; ctx.beginPath(); ctx.ellipse(f.x, gy + 1, w * 1.35, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(15,6,34,' + (0.34 * k).toFixed(3) + ')'; ctx.beginPath(); ctx.ellipse(f.x, gy + 1, w * 0.85, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  // „ACHTUNG RAID!“ in Regenbogenfarben, oben im Bild, bevor und während ein Raid läuft
+  function drawRaidBanner(ctx, W, H, raids, frame) {
+    if (!raids.length) return;
+    const R = raids[raids.length - 1], warn = R.wait > 0, age = warn ? SF.Engine.RAID_WARN - R.wait : 60, inn = Math.min(1, age / 10);
+    const big = Math.max(15, Math.min(46, W / 22)), bh = big * 2.35, y = Math.max(62, H * 0.12) - (1 - inn) * 160;
+    ctx.save(); ctx.globalAlpha = 0.94;
+    const g = ctx.createLinearGradient(0, 0, W, 0); for (let k = 0; k <= 8; k++) g.addColorStop(k / 8, 'hsl(' + ((k * 45 + frame * 5) % 360) + ',95%,56%)');
+    ctx.fillStyle = 'rgba(18,6,40,0.88)'; ctx.fillRect(0, y, W, bh);
+    ctx.fillStyle = g; ctx.fillRect(0, y - 6, W, 8); ctx.fillRect(0, y + bh - 2, W, 8);
+    ctx.font = big + 'px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    const txt = 'ACHTUNG RAID!', pulse = 1 + 0.05 * Math.sin(frame * 0.35), tw = ctx.measureText(txt).width;
+    ctx.translate(W / 2, y + bh * 0.42); ctx.scale(pulse, pulse);
+    let x = -tw / 2;
+    for (let k = 0; k < txt.length; k++) { // jeder Buchstabe eigene Farbe, läuft durch
+      const c = txt[k], dy = Math.sin(frame * 0.25 + k * 0.6) * big * 0.09;
+      ctx.lineWidth = big * 0.24; ctx.strokeStyle = '#ffffff'; ctx.strokeText(c, x, dy); ctx.lineWidth = big * 0.12; ctx.strokeStyle = '#1a0b2e'; ctx.strokeText(c, x, dy);
+      ctx.fillStyle = 'hsl(' + ((k * 28 + frame * 6) % 360) + ',100%,62%)'; ctx.fillText(c, x, dy); x += ctx.measureText(c).width;
+    }
+    ctx.font = '700 ' + Math.max(12, big * 0.42) + 'px ' + FONT2; ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff';
+    ctx.fillText((R.owner.name || '') + ' schickt die Community! Schild hoch!', 0, big * 1.0);
+    ctx.restore();
+  }
   function drawBubble(ctx, x, y, ico, txt, age, col) {
     const pop = Math.min(1, age / 8), fade = age > 130 ? (150 - age) / 20 : 1;
     ctx.save(); ctx.globalAlpha = Math.max(0, fade); ctx.translate(x, y); ctx.scale(pop, pop);
@@ -114,13 +152,51 @@ window.SF = window.SF || {};
   function hexA(hex, a) { const h = hex.replace('#', ''); return 'rgba(' + parseInt(h.substr(0, 2), 16) + ',' + parseInt(h.substr(2, 2), 16) + ',' + parseInt(h.substr(4, 2), 16) + ',' + a + ')'; }
   SF.hexA = hexA;
 
+  function drawGiftMark(ctx, p, frame) { // Zielmarke: hier schlägt gleich eine Bombe ein
+    let gy = null; for (const s of [Stage.main].concat(Stage.plats)) if (p.x > s.x0 && p.x < s.x1 && s.y >= p.y && (gy === null || s.y < gy)) gy = s.y;
+    if (gy === null) return;
+    const k = Math.max(0.25, Math.min(1, 1 - (gy - p.y) / 950));
+    ctx.save(); ctx.globalAlpha = 0.35 + 0.45 * k * ((frame >> 2) % 2 ? 1 : 0.6); ctx.strokeStyle = '#ff3b5a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(p.x, gy, p.R * (1.5 - 0.5 * k), 13, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = 0.22 * k; ctx.fillStyle = '#ff3b5a'; ctx.fill(); ctx.restore();
+  }
+  // Riesige Ansage über den ganzen Bildschirm
+  function drawSubBanner(ctx, W, H, B, frame) {
+    if (!B || B.t > SF.Engine.SUB_SHOW) return;
+    const t = B.t, D = SF.Engine.SUB_SHOW, inn = Math.min(1, t / 14), out = Math.max(0, (t - D + 22) / 22), a = 1 - out;
+    const COL = ['#ff5fb4', '#ffe14a', '#5ff0ff', '#c07cff'], cx = W / 2, cy = H * 0.4;
+    ctx.save();
+    ctx.globalAlpha = 0.3 * a * inn; for (let k = 0; k < 16; k++) { const w = Math.PI / 16, r0 = k * w * 2 + frame * 0.012; ctx.fillStyle = COL[k % 4]; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, Math.hypot(W, H), r0, r0 + w); ctx.fill(); }
+    ctx.globalAlpha = 0.95 * a;
+    for (let k = 0; k < 46; k++) { const x = (k * 97.3 + Math.sin(t * 0.05 + k) * 24) % W, y = ((k * 61.7 + t * (4 + k % 4)) % (H + 40)) - 20; ctx.fillStyle = COL[k % 4]; ctx.fillRect(x, y, 8, 5 + (k + (t >> 2)) % 3 * 4); }
+    const fit = (txt, max) => { let s = max; ctx.font = s + 'px ' + FONT; const w = ctx.measureText(txt).width; if (w > W * 0.9) s = s * W * 0.9 / w; ctx.font = s + 'px ' + FONT; return s; };
+    const jit = t < 36 ? (36 - t) * 0.35 : 0;
+    ctx.translate(cx + (Math.random() - 0.5) * jit, cy + (Math.random() - 0.5) * jit); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    const word = (txt, y, max, col, t0) => {
+      if (t < t0) return; const p = Math.min(1, (t - t0) / 10), z = 1 + (1 - p) * 2.2 + 0.03 * Math.sin(frame * 0.3);
+      ctx.save(); ctx.globalAlpha = a * p; ctx.translate(0, y); ctx.scale(z, z); const s = fit(txt, max);
+      ctx.lineWidth = s * 0.3; ctx.strokeStyle = '#1a0b2e'; ctx.strokeText(txt, 0, 0); ctx.lineWidth = s * 0.1; ctx.strokeStyle = '#ffffff'; ctx.strokeText(txt, 0, 0); ctx.fillStyle = col; ctx.fillText(txt, 0, 0); ctx.restore();
+    };
+    const m = Math.min(W / 9, H / 5.5, 110);
+    word('SUB-BOMBE!', -m * 0.75, m, COL[(frame >> 2) % 4], 0);
+    word(B.n + ' Subs für ' + (B.f.name || 'dich') + '!', m * 0.4, m * 0.52, '#ffe14a', 12);
+    word('Achtung, Bomben von oben!', m * 1.15, m * 0.26, '#ffffff', 40);
+    ctx.restore();
+  }
   function drawProj(ctx, p, frame) {
+    if (p.type === 'gift') drawGiftMark(ctx, p, frame);
     ctx.save(); ctx.translate(p.x, p.y);
     switch (p.type) {
       case 'bolt':
         ctx.fillStyle = '#fff27a';
         for (let i = 0; i < 6; i++) ctx.fillRect(-i * 6 * Math.sign(p.vx) - 4, ((i % 2) ? -6 : 0) - 3, 10, 6);
         ctx.fillStyle = '#ffffff'; ctx.fillRect(-4, -3, 8, 6); break;
+      case 'gift': { // Bombe als Geschenk mit Schleife und Zündschnur
+        const q = p.r / 18; ctx.rotate(Math.sin(p.t * 0.12) * 0.25); ctx.scale(q, q);
+        ctx.fillStyle = '#1a0b2e'; ctx.fillRect(-21, -21, 42, 42); ctx.fillStyle = '#8a3ae0'; ctx.fillRect(-18, -18, 36, 36); ctx.fillStyle = '#a85cff'; ctx.fillRect(-18, -18, 36, 9);
+        ctx.fillStyle = '#ffe14a'; ctx.fillRect(-4, -18, 8, 36); ctx.fillRect(-18, -4, 36, 8);
+        ctx.fillStyle = '#ff5fb4'; ctx.fillRect(-16, -30, 13, 10); ctx.fillRect(3, -30, 13, 10); ctx.fillStyle = '#ffffff'; ctx.fillRect(-4, -27, 8, 8);
+        ctx.fillStyle = '#5a4a3a'; ctx.fillRect(-2, -42, 4, 15); ctx.fillStyle = (frame >> 2) % 2 ? '#ffe14a' : '#ff7a1a'; ctx.fillRect(-5, -50, 10, 9); break;
+      }
       case 'potato': ctx.rotate(p.t * 0.2); pix(ctx, -14, -12, SPR.potato, { 1: '#c98b3c', 2: '#7a4a1c' }, 4); break;
       case 'star': ctx.rotate(p.t * 0.4); pix(ctx, -14, -14, SPR.star, { 1: '#9b4dff', 2: '#ffffff' }, 4); break;
       case 'heart': { const s = 4 + Math.sin(p.t * 0.3) * 0.4; pix(ctx, -3.5 * s, -3.5 * s, SPR.heart, { 1: '#ff5fb4', 2: '#ffd0ea' }, s); break; }
@@ -312,5 +388,5 @@ window.SF = window.SF || {};
     ctx.restore();
   }
 
-  SF.Render = { drawFighter, drawProj, drawItem, drawRaid, drawHUD, bigText, dmgColor, FONT, FONT2 };
+  SF.Render = { drawSubBanner, drawRaidBanner, drawFighter, drawProj, drawItem, drawRaid, drawHUD, bigText, dmgColor, FONT, FONT2 };
 })(window.SF);

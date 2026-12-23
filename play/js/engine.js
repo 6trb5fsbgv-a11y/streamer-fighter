@@ -12,6 +12,8 @@ window.SF = window.SF || {};
   const G = SF.G = { fighters: [], projs: [], items: [], raids: [], frame: 0, slow: 0, freeze: 0 };
 
   function emit(type, data) { if (SF.onEvent) SF.onEvent(type, data); }
+  const WATER_Y = 520;     // Wasseroberfläche (oder Lava, Sand, Wolken) unter der Insel
+  const RAID_WARN = 70;    // so viele Bilder vor dem Raid steht „ACHTUNG RAID!“ oben
 
   // ======================= Fighter =======================
   function Fighter(idx, def, skin, opts) {
@@ -59,6 +61,7 @@ window.SF = window.SF || {};
     this.shieldHP = this.sh().max; this.inv = first ? 0 : 999; this.fastfall = false; this.sideB = false; this.airdodge = false;
     this.ledge = null; this.ledgeCD = 0; this.item = null; this.lastHit = -1; this.lastHitT = 0; this.counter = 0; this.flash = 0; this.dmgShake = 0;
     this.trail = 0; this.dropT = 0; this.respawnT = 0; this.landLag = 0; this.invisible = false; this.held = 0;
+    this.wet = false; this.inWater = false; this.bounces = 0; this.sq = 0; this.spinA = 0; this.jb = 0;
     this.raidMarked = false; if (!first) { this.damage = 0; this.x = 0; this.y = 640; this.respawnT = 200; this.flipT = 0; } // fliegt von unten zurück (wie im Menü-Hintergrund)
   };
 
@@ -66,6 +69,11 @@ window.SF = window.SF || {};
   FP.tapDir = function () {
     const i = this.in, p = this.pin;
     return { up: i.y < -0.5 && p.y >= -0.5, down: i.y > 0.5 && p.y <= 0.5, side: Math.abs(i.x) > 0.5 && Math.abs(p.x) <= 0.5 };
+  };
+  // Sprung gedrückt? Kurz zu früh gedrückt zählt auch (6 Bilder), damit Menschen so sauber springen wie die Bots
+  FP.wantJump = function (tap) {
+    if (this.pressed('jump') || (tap.up && !this.in.jump) || this.jb > 0) { this.jb = 0; return true; }
+    return false;
   };
   FP.alive = function () { return this.state !== 'dead' && this.state !== 'out'; };
   FP.setState = function (s) {
@@ -93,6 +101,9 @@ window.SF = window.SF || {};
       return;
     }
     this.t++; this.animT++; if (this.flipT > 0) this.flipT--;
+    if (this.sq) { this.sq *= 0.82; if (Math.abs(this.sq) < 0.01) this.sq = 0; }
+    if (this.jb > 0) this.jb--;
+    if (this.pressed('jump') && ['attack', 'special', 'landing', 'hitstun', 'dodge'].includes(this.state)) this.jb = 6;
     if (this.inv > 0 && this.inv < 999) this.inv--;
     if (this.flash > 0) this.flash--;
     if (this.ledgeCD > 0) this.ledgeCD--;
@@ -114,17 +125,17 @@ window.SF = window.SF || {};
     }
 
     // RAID (Hype-Finale)
-    if (this.hype >= 100 && this.actionable() && ((this.pressed('special') && (i.shield || this.pressed('attack'))) || this.raidReq)) {
+    if (this.hype >= 100 && !(G.sub && G.sub.t < SUB_SHOW) && this.actionable() && ((this.pressed('special') && (i.shield || this.pressed('attack'))) || this.raidReq)) {
       this.raidReq = false; this.startRaid(); return;
     }
-    if (this.autoRaid > 0) { this.autoRaid--; if (this.raidReq) this.hype = 100; }
+    if (this.autoRaid > 0) { if (!G.sub || G.sub.t >= SUB_SHOW) this.autoRaid--; if (this.raidReq) this.hype = 100; }
     if (this.hype < 100) this.raidReq = false;
 
     switch (this.state) {
       case 'idle': case 'walk': case 'run': case 'crouch': this.groundControl(tap); break;
       case 'jumpsquat':
         if (this.pressed('attack')) { this.startMove('utilt'); break; }
-        if (this.t >= 4) { const full = i.jump || i.y < -0.5; this.vy = -(full ? this.st.jump : this.st.jump * 0.68); this.ground = null; this.setState('air'); this.vx += i.x * 1.5; A('jump'); FX.dust(this.x, this.y, 4); }
+        if (this.t >= 4) { this.sq = -0.16; const full = i.jump || i.y < -0.5; this.vy = -(full ? this.st.jump : this.st.jump * 0.68); this.ground = null; this.setState('air'); this.vx += i.x * 1.5; A('jump'); FX.dust(this.x, this.y, 4); }
         break;
       case 'air': this.airControl(tap); break;
       case 'attack': case 'special': this.runMove(); break;
@@ -166,7 +177,7 @@ window.SF = window.SF || {};
       if (Math.abs(i.x) > 0.3) { this.dir = Math.sign(i.x); return this.startMove('ftilt'); }
       return this.startMove('jab');
     }
-    if (this.pressed('jump') || (tap.up && !i.jump)) { this.setState('jumpsquat'); return; }
+    if (this.wantJump(tap)) { this.setState('jumpsquat'); return; }
     if (i.shield) {
       if (Math.abs(i.x) > 0.5 && this.pressed('shield')) return this.startDodge('roll', Math.sign(i.x));
       if (i.y > 0.5 && this.pressed('shield')) return this.startDodge('spot', 0);
@@ -180,7 +191,10 @@ window.SF = window.SF || {};
     if (Math.abs(i.x) > 0.2) {
       this.dir = Math.sign(i.x);
       const target = i.x * this.st.run * (Math.abs(i.x) > 0.75 ? 1 : 0.55);
-      this.vx += (target - this.vx) * 0.22;
+      // Schwung: schwere Figuren brauchen länger zum Beschleunigen, beim Umdrehen rutscht man kurz
+      const turn = this.vx * i.x < 0 && Math.abs(this.vx) > 3;
+      this.vx += (target - this.vx) * (turn ? 0.15 : 0.21) / (0.55 + this.st.weight * 0.45);
+      if (turn && this.animT % 3 === 0) FX.dust(this.x + Math.sign(this.vx) * 16, this.y, 2);
       this.setState(Math.abs(i.x) > 0.75 ? 'run' : 'walk');
       if (this.state === 'run' && this.animT % 14 === 0) FX.dust(this.x - this.dir * 10, this.y, 1);
     } else { this.friction(0.78); this.setState('idle'); }
@@ -199,8 +213,11 @@ window.SF = window.SF || {};
       if (Math.abs(i.x) > 0.3) return this.startMove(Math.sign(i.x) === this.dir ? 'fair' : 'bair');
       return this.startMove('nair');
     }
-    if ((this.pressed('jump') || (tap.up && !i.jump)) && this.jumps > 0) {
-      this.jumps--; this.vy = -this.st.jump * 0.92; this.fastfall = false; this.flipT = 26; // Salto beim Doppelsprung
+    const wj = this.wantJump(tap);
+    // Neben der Insel und keine Sprünge mehr: Sprungtaste = Rettungs-Spezial nach oben (das machen die Bots genauso)
+    if (wj && this.jumps <= 0 && (this.y > 20 || ((this.x < Stage.main.x0 || this.x > Stage.main.x1) && this.y > -40)) && !(this.item && this.item.type === 'bomb')) { this.rescue = true; return this.upSpecial(this.def.up); }
+    if (wj && this.jumps > 0) {
+      this.jumps--; this.vy = -this.st.jump * 0.92; this.fastfall = false; this.flipT = 26; this.sq = -0.12; // Salto beim Doppelsprung
       if (Math.abs(i.x) > 0.3) { this.vx = i.x * this.st.air; this.dir = Math.sign(i.x); }
       A('djump'); FX.add({ type: 'ring', x: this.x, y: this.y, col: 'rgba(255,255,255,0.8)', size: 10, grow: 2.5, life: 14 });
       return;
@@ -303,7 +320,7 @@ window.SF = window.SF || {};
       f.vx = 0; f.vy = 0;
       if (t === 2) { A('zap'); FX.burst(f.x, f.y - 50, f.color, 14, 6, 8, 22); f.invisible = true; f.inv = Math.max(f.inv, 18); }
       if (t === 14) {
-        let dx = f.in.x, dy = f.in.y; const l = Math.hypot(dx, dy);
+        let dx = f.in.x, dy = f.rescue ? -1.6 : f.in.y; f.rescue = false; const l = Math.hypot(dx, dy);
         if (l < 0.3) { dx = 0; dy = -1; } else { dx /= l; dy /= l; }
         f.x += dx * 250; f.y += dy * 250; f.ground = null; f.invisible = false; if (dx) f.dir = Math.sign(dx);
         FX.burst(f.x, f.y - 50, f.color, 14, 6, 8, 22); A('zap');
@@ -386,7 +403,7 @@ window.SF = window.SF || {};
       const dx = (this.x - L.x) * L.side, dy = this.y - L.y;
       if (dx > -14 && dx < 60 && dy > 40 && dy < 150) {
         this.ledge = L; L.who = this; this.setState('ledge'); this.vx = 0; this.vy = 0; this.x = L.x + L.side * 18; this.y = L.y + 98;
-        this.dir = -L.side; this.jumps = this.st.jumps; this.sideB = false; this.airdodge = false; this.fastfall = false; this.inv = Math.max(this.inv, 50); this.move = null;
+        this.dir = -L.side; this.jumps = this.st.jumps; this.wet = false; this.inWater = false; this.sideB = false; this.airdodge = false; this.fastfall = false; this.inv = Math.max(this.inv, 50); this.move = null;
         A('land'); return true;
       }
     }
@@ -436,13 +453,45 @@ window.SF = window.SF || {};
         else { this.x = B.x1 + HW; if (st === 'hitstun') this.vx = Math.abs(this.vx) * 0.6; }
       }
     }
+    this.water();
     // Blast-Zone
     const Z = Stage.blast;
     if (this.x < Z.x0 || this.x > Z.x1 || this.y > Z.y1 || this.y < Z.y0) this.ko();
   };
 
+  // Wasser: Platschen, Auftrieb und einmal pro Flug wieder alle Sprünge. Gilt für Spieler und Bots gleich.
+  FP.water = function () {
+    const sea = Stage.map.T.sea, under = this.y > WATER_Y;
+    if (under && !this.inWater) { this.inWater = true; splash(this.x, sea, Math.min(16, Math.abs(this.vy) + 3)); A(sea === 'lava' ? 'boom' : 'land'); }
+    else if (!under && this.inWater) { this.inWater = false; if (this.y < WATER_Y - 4) splash(this.x, sea, 6); }
+    if (!under) return;
+    if (this.state === 'hitstun') { this.vx *= 0.96; this.vy *= 0.97; return; }
+    if (!this.wet && (this.state === 'air' || this.state === 'helpless')) {
+      this.wet = true; this.jumps = this.st.jumps + 1; this.sideB = false; this.airdodge = false; this.fastfall = false;
+      if (this.state === 'helpless') this.setState('air');
+      if (this.ai) this.ai.upB = false;
+      this.vy *= 0.25; this.swim = 34;
+      if (sea === 'lava') { this.damage = Math.min(999, this.damage + 8); this.dmgShake = 10; this.flash = 4; this.vy = -9; FX.text(this.x, this.y - 120, 'HEISS!', '#ffb02e', 18, 45); }
+    }
+    if (this.swim > 0) { this.swim--; this.vy = Math.min(this.vy, 2.2); this.vx *= 0.97; if (this.swim % 6 === 0) FX.add({ type: 'ring', x: this.x, y: WATER_Y, col: 'rgba(255,255,255,0.6)', size: 8, grow: 2, life: 16 }); }
+  };
+  const SEA_COL = { water: ['#ffffff', '#9fdcff', '#5aa8ee'], lava: ['#ffe96a', '#ff8a1a', '#ff4a1a'], sand: ['#fff0c0', '#e8c472', '#c8964a'], clouds: ['#ffffff', '#f4ecff', '#e0d4f8'], void: ['#ffffff', '#c07cff', '#7a5aff'] };
+  function splash(x, sea, power) {
+    const C = SEA_COL[sea] || SEA_COL.water, n = 8 + Math.round(power * 1.6);
+    for (let k = 0; k < n; k++) { const s = (Math.random() - 0.5) * 2; FX.add({ type: 'sq', x: x + s * 22, y: WATER_Y, vx: s * (2 + power * 0.35), vy: -(2 + Math.random() * power * 0.85) * (1.2 - Math.abs(s) * 0.6), g: 0.42, drag: 0.99, col: C[(Math.random() * C.length) | 0], size: 5 + Math.random() * 8, life: 30 + Math.random() * 22 }); }
+    FX.add({ type: 'ring', x, y: WATER_Y, col: C[1], size: 14, grow: 3.5, life: 20 });
+    if (power > 9) Cam.shake += 3;
+  }
+
   FP.land = function (p) {
-    const st = this.state;
+    const st = this.state, fall = this.vy;
+    // Harter Rückstoß: vom Boden abprallen statt sofort liegen bleiben
+    if (st === 'hitstun' && fall > 8 && this.hitstun > 14 && (this.bounces | 0) < 2 && !this.in.shield) {
+      this.bounces = (this.bounces | 0) + 1; this.y = p.y - 1; this.vy = -fall * 0.48; this.vx *= 0.8; this.hitstun -= 6; this.sq = 0.3;
+      FX.dust(this.x, p.y, 12); Cam.shake += Math.min(9, fall * 0.6); A('land'); return;
+    }
+    this.bounces = 0; this.wet = false; this.inWater = false; this.sq = Math.min(0.34, Math.max(0, fall) * 0.022);
+    if (fall > 14) { Cam.shake += 3; FX.dust(this.x, p.y, 8); }
     this.ground = p; this.y = p.y; this.vy = 0; this.jumps = this.st.jumps; this.fastfall = false; this.sideB = false; this.airdodge = false;
     if (st === 'hitstun') {
       if (this.hitstun > 10 && Math.abs(this.vx) + Math.abs(this.vy) > 2) { // Aufprall (Tech per Schild)
@@ -520,7 +569,7 @@ window.SF = window.SF || {};
     t.ground = (t.vy >= 0 && t.ground && kb < 5) ? t.ground : null;
     t.hitstun = Math.min(h.stun ? 140 : 110, kb * 2.6 * (h.stun || 1)); t.trail = kb > 11 ? 1 : 0;
     if (h.gcol) { FX.burst(hx, hy, h.gcol, 8, 5, 8, 18); if (h.stun) FX.add({ type: 'ring', x: t.x, y: t.y - 50, col: h.gcol, size: 26, grow: 3, life: 14 }); }
-    t.move = null; t.counter = 0; t.leaveLedge(); t.fastfall = false; t.frozen = 0;
+    t.bounces = 0; t.spinA = 0; t.move = null; t.counter = 0; t.leaveLedge(); t.fastfall = false; t.frozen = 0;
     if (t.state === 'shieldbreak') t.state = 'hitstun';
     t.setState('hitstun'); t.state = 'hitstun';
     if (t.item && kb > 8) t.dropItem();
@@ -577,6 +626,7 @@ window.SF = window.SF || {};
     for (let k = G.projs.length - 1; k >= 0; k--) {
       const p = G.projs[k]; p.t++; p.life--;
       if (p.type === 'mine') updateMine(p);
+      else if (p.type === 'gift') updateGift(p);
       else {
         if (p.boomer) { if (p.t > 26) { const o = p.owner; const dx = o.x - p.x, dy = o.y - 55 - p.y, l = Math.hypot(dx, dy) || 1; p.vx += dx / l * 1.1; p.vy += dy / l * 1.1; const sp = Math.hypot(p.vx, p.vy); if (sp > 14) { p.vx *= 14 / sp; p.vy *= 14 / sp; } if (l < 30) p.life = 0; } }
         if (p.wave) p.vy = Math.sin(p.t * 0.15) * 2.4;
@@ -620,6 +670,18 @@ window.SF = window.SF || {};
       if (!canBeHit(t) || (spare && t === owner)) continue;
       if (circleRect(x, y, r, hurt(t))) applyHit(owner === t ? null : owner, t, h, Math.sign(t.x - x) || 1, 1, t.x, t.y - 50, { noAttLag: 1, noPow: 1, noCounter: 1 });
     }
+  }
+  // Geschenk-Bombe aus der Sub-Bombe: fällt von oben, explodiert am Boden, am Gegner oder versinkt im Wasser
+  function updateGift(p) {
+    p.vy = Math.min(p.vy + p.g, 15); p.x += p.vx; p.y += p.vy;
+    if (p.t % 3 === 0) FX.add({ type: 'sq', x: p.x + (Math.random() - 0.5) * p.r, y: p.y - p.r, vy: -1, col: ['#ff5fb4', '#ffe14a', '#5ff0ff', '#c07cff'][(p.t / 3 | 0) % 4], size: 7, life: 20 });
+    let boom = false;
+    for (const s of [Stage.main].concat(Stage.plats)) if (p.y >= s.y - 4 && p.y - p.vy <= s.y + 6 && p.x > s.x0 && p.x < s.x1) { p.y = s.y - 8; boom = true; }
+    for (const t of G.fighters) if (t !== p.owner && canBeHit(t) && circleRect(p.x, p.y, p.r, hurt(t))) boom = true;
+    if (boom) {
+      explode(p.x, p.y, p.owner, p.R, { dmg: p.dmg, ang: 68, bkb: p.bkb, kbg: p.kbg }, 1); p.life = 0;
+      FX.burst(p.x, p.y, '#ff5fb4', 12, 8, 10, 40); FX.burst(p.x, p.y, '#ffe14a', 12, 8, 10, 40); FX.burst(p.x, p.y, '#5ff0ff', 10, 8, 10, 40);
+    } else if (p.y > WATER_Y) { splash(p.x, Stage.map.T.sea, 12); p.life = 0; }
   }
   function updateMine(p) {
     p.vy += p.g; p.x += p.vx; p.y += p.vy;
@@ -679,12 +741,14 @@ window.SF = window.SF || {};
     Cam.flash = 0.7; Cam.flashCol = this.color; Cam.punch = 0.2;
     const d = this.dir;
     const crowd = Array.from({ length: 34 }, (_, i) => ({ dx: -i * 26 - Math.random() * 30, dy: -Math.random() * 380, ph: Math.random() * 6, col: ['#ff5f8a', '#5fd1ff', '#ffe14a', '#8aff5f', '#c07cff', '#ff9d4a', '#ffffff'][i % 7], head: ['#f0b88a', '#c88a5a', '#8a5a3a', '#f3d2b0'][i % 4], sign: i % 5 === 0 ? ['W', 'GG', 'POG', '<3', 'HYPE'][(i / 5) % 5 | 0] : null }));
-    G.raids.push({ owner: this, dir: d, x: d > 0 ? Stage.main.x0 - 500 : Stage.main.x1 + 500, t: 0, crowd, caught: new Map(), passed: new Set() });
+    G.raids.push({ owner: this, dir: d, x: d > 0 ? Stage.main.x0 - 500 : Stage.main.x1 + 500, t: 0, wait: RAID_WARN, crowd, caught: new Map(), passed: new Set() });
     emit('raid', { f: this });
   };
   function updateRaids() {
     for (let k = G.raids.length - 1; k >= 0; k--) {
-      const R = G.raids[k]; R.t++; R.x += R.dir * 13;
+      const R = G.raids[k];
+      if (R.wait > 0) { R.wait--; if (R.wait % 20 === 10) A('count', 1); Cam.shake = Math.max(Cam.shake, 2.5); if (R.wait === 0) A('raid'); continue; } // Vorwarnung
+      R.t++; R.x += R.dir * 13;
       if (R.t > 4) R.owner.inv = Math.max(R.owner.inv, 2);
       for (const t of G.fighters) {
         if (t === R.owner || !t.alive() || t.state === 'respawn') continue;
@@ -815,6 +879,24 @@ window.SF = window.SF || {};
   // ======================= SUB-BOMBE =======================
   // Nicht in jeder Runde: zufällig ein Zeitpunkt nach 20 Sekunden, dann bekommt ein zufälliger Kämpfer eine Sub-Bombe.
   const BOMBS = [[5, 34], [10, 26], [25, 20], [50, 13], [100, 7]];
+  // Je größer die Sub-Bombe, desto mehr und desto stärkere Bomben fallen auf die anderen
+  const RAIN = { 5: [3, 7, 62, 4.5, 0.6], 10: [4, 9, 70, 5, 0.7], 25: [6, 11, 80, 6, 0.8], 50: [7, 12, 95, 7, 0.9], 100: [10, 13, 115, 8, 1.0] }; // Anzahl, Schaden, Radius, Rückstoß
+  const SUB_SHOW = 140;
+  function updateSub() {
+    const B = G.sub; if (!B) return;
+    B.t++;
+    if (B.t === 8 || B.t === 22) Cam.shake += B.n >= 50 ? 16 : 9;
+    if (B.t > 95 && B.left > 0 && (B.t - 96) % B.gap === 0) {
+      B.left--;
+      const foes = G.fighters.filter(o => o !== B.f && o.alive() && o.state !== 'out' && o.state !== 'respawn');
+      if (foes.length) {
+        const o = foes[B.left % foes.length], C = RAIN[B.n], M = Stage.main;
+        const x = Math.max(M.x0 + 20, Math.min(M.x1 - 20, o.x + o.vx * 10 + (Math.random() - 0.5) * 190));
+        G.projs.push({ type: 'gift', owner: B.f, x, y: -900, vx: 0, vy: 4, g: 0.2, life: 260, r: 16 + C[2] * 0.12, R: C[2], dmg: C[1], bkb: C[3], kbg: C[4], hit: new Set(), dir: 1, t: 0 });
+      }
+    }
+    if (B.t > SUB_SHOW && B.left <= 0) G.sub = null;
+  }
   function planBomb() {
     if (G.noEvents || G.fighters.length < 2 || Math.random() > 0.4) return -1;
     return 1200 + ((Math.random() * 3000) | 0);
@@ -837,16 +919,17 @@ window.SF = window.SF || {};
       if (e === 'shield') { f.shieldHP = f.sh().max; f.cd.sh = 0; f.inv = Math.max(f.inv, 90); names.push('Schutzschild'); }
       if (e === 'heal') { f.damage = Math.max(0, f.damage - (n >= 25 ? 40 : 20)); names.push('-' + (n >= 25 ? 40 : 20) + ' % Schaden'); }
     }
-    A('hype'); Cam.flash = 0.35; Cam.flashCol = '#c07cff'; Cam.shake += 6;
-    FX.text(f.x, f.y - 190, 'SUB-BOMBE! ' + n + ' Subs für ' + (f.name || 'dich') + '!', '#c07cff', n >= 50 ? 26 : 22, 110);
+    A('hype'); A('boom'); Cam.flash = 0.6; Cam.flashCol = '#c07cff'; Cam.shake += n >= 50 ? 20 : 12;
+    G.sub = { f, n, t: 0, left: RAIN[n][0], gap: n >= 50 ? 13 : 20, fx: names };
     FX.text(f.x, f.y - 150, names.join(' + '), '#ffe14a', 18, 110);
     for (let k = 0; k < (n >= 50 ? 4 : 2); k++) FX.burst(f.x + (Math.random() - 0.5) * 120, f.y - 80 - Math.random() * 60, ['#ff5fb4', '#ffe14a', '#5ff0ff', '#c07cff'][k % 4], 26, 7, 10, 40);
     emit('subbomb', { f, n, fx: names });
   }
   function step(settings) {
-    if (G.frame <= 0 || G.bombPlan === undefined) G.bombPlan = planBomb();
+    if (G.frame <= 0 || G.bombPlan === undefined) { G.bombPlan = planBomb(); G.sub = null; }
     G.frame++;
     if (G.frame === G.bombPlan) subBomb();
+    updateSub();
     for (const f of G.fighters) if (f.boostT > 0) { f.boostT--; if (f.boostT % 10 === 0) FX.spark(f.x, f.y - 60, Math.random() * 6, '#ff5a3a', 1); }
     SF.World.updateStage(G.frame);
     for (const f of G.fighters) f.update();
@@ -855,5 +938,5 @@ window.SF = window.SF || {};
     for (const f of G.fighters) { f.pin = Object.assign({}, f.in); if (f.state !== 'attack' && f.state !== 'special') f.counter = 0; if (f.state !== 'dodge') f.dodgeInv = false; if (f.inv >= 999 && f.state !== 'respawn' && f.state !== 'raid') f.inv = 60; }
   }
 
-  SF.Engine = { Fighter, step, G, S_SCALE, HW, HH, explode, spawnItem, specCD, ULTRAS, ULTRA_START, blankIn };
+  SF.Engine = { SUB_SHOW, subBomb, WATER_Y, RAID_WARN, Fighter, step, G, S_SCALE, HW, HH, explode, spawnItem, specCD, ULTRAS, ULTRA_START, blankIn };
 })(window.SF);

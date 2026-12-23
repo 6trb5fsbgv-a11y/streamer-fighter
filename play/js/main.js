@@ -1430,9 +1430,23 @@
     fill('shopFeat', t.featured, 180); fill('shopDaily', t.daily, 140);
     fill('shopPow', Profile.ITEMS.filter(i => i.kind === powKind && i.src === 'shop').sort((a, b) => a.pow - b.pow || Profile.price(a) - Profile.price(b)), 140);
     fill('shopEmo', Profile.ITEMS.filter(i => i.kind === 'emote' && i.src === 'shop').sort((a, b) => Profile.price(a) - Profile.price(b)), 140);
-    const ms = Profile.msToMidnight(), h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60;
-    $('shopTimer').textContent = 'Neue Angebote in ' + h + ' Std. ' + m + ' Min.';
+    shopDay = t.day; shopClock();
   }
+  // Countdown bis 0 Uhr läuft jede Sekunde; um Mitternacht wechselt das Angebot von selbst (auch wenn der Shop offen ist)
+  const hms = ms => { const s = Math.max(0, Math.ceil(ms / 1000)), z = n => String(n).padStart(2, '0'), d = Math.floor(s / 86400); return (d ? d + (d === 1 ? ' Tag ' : ' Tagen ') : '') + z(Math.floor(s / 3600) % 24) + ':' + z(Math.floor(s / 60) % 60) + ':' + z(s % 60); };
+  function missClock() { // Aufgaben: täglich 0 Uhr, wöchentlich Montag 0 Uhr
+    $('missDayT').textContent = 'Neue Aufgaben in ' + hms(Profile.msToMidnight()); $('missWeekT').textContent = 'Neue Aufgaben in ' + hms(Progress.msToWeek());
+  }
+  let shopDay = Profile.dayNum();
+  function shopClock() {
+    $('shopTimer').textContent = 'vom ' + new Date().toLocaleDateString('de-DE', { day: 'numeric', month: 'long' }) + ' · neu in ' + hms(Profile.msToMidnight());
+  }
+  setInterval(() => {
+    const neu = Profile.dayNum() !== shopDay;
+    if (isOpen('shop')) { if (neu) { renderShop(); toast('Es ist 0 Uhr: Im Shop gibt es neue Angebote!'); Audio.play('hype'); } else shopClock(); }
+    else if (isOpen('missions')) { if (neu) { shopDay = Profile.dayNum(); renderMissions(); toast('Es ist 0 Uhr: Du hast neue Aufgaben!'); Audio.play('hype'); } else missClock(); }
+    else if (neu) { shopDay = Profile.dayNum(); if (scene === 'title' || scene === 'select') toast('Neuer Tag: neue Angebote im Shop und neue Aufgaben!'); updateWallet(); }
+  }, 1000);
   $('btnShop').onclick = openShop;
   $('btnShopBack').onclick = () => { Audio.play('back'); goTitle(); };
 
@@ -1813,7 +1827,7 @@
     const nx = Progress.levelReward(li.lvl + 1), em = nx.i ? Profile.item(nx.i) : null;
     $('mLvlXp').textContent = li.into + ' / ' + li.need + ' XP · Nächstes Level: ' + nx.c + ' Münzen' + (em ? ' + Emote „' + em.name + '“' : '');
     const m = Progress.missions(); renderMissList('missDaily', m.daily); renderMissList('missWeek', m.weekly); renderMissList('missChal', Progress.chalList(), Progress.claimChal);
-    $('missDayT').textContent = 'neue in ' + hm(Profile.msToMidnight()); $('missWeekT').textContent = 'neue in ' + hm(Progress.msToWeek());
+    missClock();
   }
   function openMissions() { goPage('missions'); $('missDailySt').textContent = ''; renderMissions(); }
   $('btnMissDaily').onclick = () => { claimDaily('missDailySt'); const st = $('missDailySt').textContent; renderMissions(); $('missDailySt').textContent = st; };
@@ -1950,7 +1964,8 @@
     const order = G.fighters.slice().sort((a, b) => (a.cpu ? 0 : 1) - (b.cpu ? 0 : 1));
     for (const f of order) Render.drawFighter(ctx, f, time);
     for (const p of G.projs) Render.drawProj(ctx, p, time);
-    for (const R of G.raids) Render.drawRaid(ctx, R, time);
+    for (const R of G.raids) if (!(R.wait > 0)) Render.drawRaid(ctx, R, time);
+    World.drawSeaFront(ctx, time);
     FX.draw(ctx);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (Cam.flash > 0.02) { ctx.globalAlpha = Math.min(0.6, Cam.flash); ctx.fillStyle = Cam.flashCol; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
@@ -1963,6 +1978,8 @@
         const n = Math.ceil(countdown / 60) - 1;
         if (countdown <= 180) Render.bigText(ctx, W, H, n > 0 ? String(n) : 'LOS!', 1 - ((countdown - 1) % 60) / 60, n > 0 ? '#ffffff' : '#ffe14a');
       } else if (countdown === 0 && G.frame < 40) Render.bigText(ctx, W, H, 'LOS!', 0.5 + G.frame / 40, '#ffe14a');
+      if (!endT) Render.drawSubBanner(ctx, W, H, G.sub, time);
+      if (!endT) Render.drawRaidBanner(ctx, W, H, G.raids, time);
       if (endT) Render.bigText(ctx, W, H, 'GAME!', Math.min(1, endT / 30), '#ff5fb4');
       if (training) drawTraining();
     }

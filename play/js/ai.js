@@ -50,6 +50,14 @@ window.SF = window.SF || {};
       f.in = inp; return;
     }
 
+    // ---------- Raid kommt: Schild (je besser der Bot, desto öfter klappt es) ----------
+    const raid = G.raids.find(r => r.owner !== f && !(r.wait > 0) && (f.x - r.x) * r.dir > 0 && Math.abs(f.x - r.x) < 175);
+    if (raid && ai.raid !== raid) { ai.raid = raid; if (f.ground && f.cd.sh <= 0 && R() < 0.08 + lvl * 0.07) { ai.shieldT = 18; inp.shield = 1; f.in = inp; return; } }
+
+    // ---------- Geschenk-Bombe von oben: Schild ----------
+    const gift = G.projs.find(p => p.type === 'gift' && p.owner !== f && Math.abs(p.x - f.x) < p.R + 10 && f.y - p.y > 0 && f.y - p.y < 260);
+    if (gift && ai.gift !== gift) { ai.gift = gift; if (f.ground && f.cd.sh <= 0 && R() < 0.06 + lvl * 0.06) { ai.shieldT = 24; inp.shield = 1; f.in = inp; return; } }
+
     // ---------- Reaktionszeit ----------
     if (ai.wait > 0) {
       ai.wait--;

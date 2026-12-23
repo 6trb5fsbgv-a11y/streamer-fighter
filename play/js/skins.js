@@ -167,6 +167,16 @@ window.SF = window.SF || {};
       for (const f of ['right', 'left', 'back']) p.on('body', f, 0, 0, 8, 12, o.jacket, true);
       for (const a of ['rarm', 'larm']) for (const f of ['right', 'front', 'left', 'back']) p.on(a, f, 0, 0, 4, 9, o.jacket, true);
     }
+    if (o.horns) for (const f of ['front', 'right', 'left']) { const a = f === 'front' ? [0, 7] : f === 'right' ? [5] : [2]; a.forEach(x0 => { p.on('head', f, x0, 0, 1, 2, o.horns, true, 0); }); if (f === 'front') { p.on('head', 'top', 0, 5, 2, 3, o.horns, true, 0); p.on('head', 'top', 6, 5, 2, 3, o.horns, true, 0); } }
+    if (o.ears) { p.on('head', 'top', 0, 3, 3, 3, o.ears, true); p.on('head', 'top', 5, 3, 3, 3, o.ears, true); p.on('head', 'front', 0, 0, 2, 2, o.ears, true); p.on('head', 'front', 6, 0, 2, 2, o.ears, true); p.on('head', 'right', 3, 0, 3, 2, o.ears, true); p.on('head', 'left', 2, 0, 3, 2, o.ears, true); }
+    if (o.eyeRing) { p.on('head', 'front', 0, 3, 3, 3, o.eyeRing, false, 0.03); p.on('head', 'front', 5, 3, 3, 3, o.eyeRing, false, 0.03); p.on('head', 'front', 1, 4, 1, 1, '#ffffff', false, 0); p.on('head', 'front', 6, 4, 1, 1, '#ffffff', false, 0); }
+    if (o.bandana) { for (const f of ['right', 'front', 'left', 'back']) p.on('head', f, 0, 0, 8, 2, o.bandana, true); p.on('head', 'top', 0, 0, 8, 8, o.bandana, true); p.on('head', 'back', 3, 2, 2, 4, o.bandana, true); for (let i = 1; i < 8; i += 3) p.on('head', 'front', i, 1, 1, 1, '#ffffff', true, 0); }
+    if (o.patch) { p.on('head', 'front', 4, 3, 3, 3, o.patch, true, 0); p.on('head', 'front', 0, 2, 8, 1, o.patch, true, 0); p.on('head', 'left', 0, 2, 8, 1, o.patch, true, 0); }
+    if (o.visor) { p.on('head', 'front', 0, 3, 8, 2, '#101820', true, 0); p.on('head', 'front', 1, 3, 6, 1, o.visor, true, 0); p.on('head', 'right', 4, 3, 4, 2, '#101820', true, 0); p.on('head', 'left', 0, 3, 4, 2, '#101820', true, 0); }
+    if (o.wrap) for (const part of ['head', 'body', 'rarm', 'larm', 'rleg', 'lleg']) for (let y = 1; y < 12; y += 3) p.band(part, y, 1, o.wrap, false, 0.05); // Bandagen
+    if (o.jag) { p.on('head', 'front', 1, 4, 2, 1, o.jag, false, 0); p.on('head', 'front', 5, 4, 2, 1, o.jag, false, 0); p.on('head', 'front', 1, 6, 6, 1, o.jag, false, 0); p.on('head', 'front', 2, 7, 1, 1, o.jag, false, 0); p.on('head', 'front', 5, 7, 1, 1, o.jag, false, 0); for (let i = 1; i < 8; i += 3) for (const f of ['right', 'back', 'left']) p.on('head', f, i, 0, 1, 8, tone(o.skin, -0.2), false, 0.04); } // Kürbisgesicht
+    if (o.belly) { p.on('body', 'front', 2, 2, 4, 9, o.belly, false, 0.04); }
+    if (o.hat) { p.on('head', 'top', 0, 0, 8, 8, o.hat, true); for (const f of ['right', 'front', 'left', 'back']) { p.on('head', f, 0, 0, 8, 2, o.hat, true); p.on('head', f, 0, 2, 8, 1, o.hatBand || '#ffd23a', true, 0); } }
     if (o.glitch) { // Glitch-Pixel
       for (let i = 0; i < 26; i++) {
         const parts = ['head', 'body', 'rarm', 'larm', 'rleg', 'lleg'], pt = parts[(p.r() * 6) | 0];

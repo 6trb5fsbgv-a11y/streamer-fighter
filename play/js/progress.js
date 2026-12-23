@@ -119,11 +119,13 @@
     ['w_online', 'Spiele 3 Kämpfe online mit Freunden', 'online', 3, 400],
     ['w_raid', 'Starte 5 Raids', 'raids', 5, 300]
   ];
-  function pick3(list, seed) {
+  function pick3(list, seed, all) {
     let s = (seed * 2654435761) >>> 0; const r = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
     const a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; }
-    return a.slice(0, 3);
+    return all ? a : a.slice(0, 3);
   }
+  // Jeden Tag / jede Woche das nächste Stück einer fest gemischten Liste: so ist keine Aufgabe zweimal hintereinander dran
+  function turn3(list, n, seed) { const a = pick3(list, seed, 1), o = []; for (let k = 0; k < 3; k++) o.push(a[(n * 3 + k) % a.length]); return o; }
   function roll() {
     const m = P().miss, d = today(), w = weekNum(d);
     if (m.d !== d) { m.d = d; m.dp = {}; m.dc = []; }
@@ -135,7 +137,7 @@
       const have = Math.min(goal, prog[stat] | 0);
       return { id, text, stat, goal, have, c, done: have >= goal, claimed: claimed.includes(id) };
     });
-    return { daily: map(pick3(DAILY_M, m.d), m.dp, m.dc), weekly: map(pick3(WEEK_M, m.w + 77), m.wp, m.wc) };
+    return { daily: map(turn3(DAILY_M, m.d, 11), m.dp, m.dc), weekly: map(turn3(WEEK_M, m.w, 77), m.wp, m.wc) };
   }
   const claimable = () => { const x = missions(); return x.daily.concat(x.weekly).filter(k => k.done && !k.claimed).length + chalList().filter(k => k.done && !k.claimed).length + (loginInfo().can ? 1 : 0); };
   function claimMission(id) {
