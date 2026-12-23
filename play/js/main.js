@@ -1285,7 +1285,10 @@
   // Kauf-Knopf: erst tippen = fragen, nochmal tippen = kaufen
   function buyBtn(it) {
     const b = document.createElement('button'), owned = Profile.owns(it.id), pr = Profile.price(it);
-    if (owned) { b.textContent = 'Im Inventar'; b.disabled = true; b.className = 'owned'; return b; }
+    if (owned) { // schon im Besitz: nochmal kaufen und einem Freund schenken
+      const w = document.createElement('div'), t = document.createElement('span'); w.className = 'ownbox'; t.className = 'owntag'; t.textContent = '✓ Im Besitz';
+      b.textContent = '🎁 Verschenken'; b.className = 'owned'; b.onclick = () => openGiftItem(it); w.append(t, b); return w;
+    }
     const ic = document.createElement('i'); ic.className = 'coin'; b.append(ic, ' ' + pr.toLocaleString('de-DE'));
     b.onclick = () => {
       if (b.dataset.arm !== '1') { b.dataset.arm = '1'; b.textContent = 'Kaufen? (' + pr + ')'; setTimeout(() => { if (b.isConnected && !Profile.owns(it.id)) { b.dataset.arm = ''; renderShop(); } }, 3000); return; }
@@ -1675,6 +1678,27 @@
         updateWallet(); show('gift', false); toast(it.name + ' ist unterwegs zu ' + giftTo.n + '! Kommt an, sobald ' + giftTo.n + ' online ist.'); Audio.play('hype');
       };
       card.appendChild(b); box.appendChild(card);
+    });
+    show('gift', true); Audio.play('select');
+  }
+  // Aus dem Shop: Gegenstand steht fest, Freund auswählen
+  function openGiftItem(it) {
+    const pr = Profile.price(it), box = $('giftItems'), fr = Friends && Friends.supported ? Friends.list() : [];
+    $('giftH').textContent = it.name + ' verschenken'; box.textContent = '';
+    $('giftMsg').textContent = !fr.length ? 'Du hast noch keine Freunde im Spiel. Füge erst einen Freund hinzu, dann kannst du ihm das schenken.'
+      : 'Wem willst du das schenken? Es kostet ' + pr.toLocaleString('de-DE') + ' Münzen, dein eigenes behältst du. Höchstens ' + Friends.GIFT_DAY + ' Geschenke am Tag.';
+    const card = itemCard(it, 110), rows = document.createElement('div'); rows.className = 'giftfr'; box.append(card, rows);
+    if (!fr.length) { const b = document.createElement('button'); b.textContent = 'Freund hinzufügen'; b.onclick = () => { show('gift', false); $('btnFriends').click(); }; rows.appendChild(b); }
+    const label = (b, f) => { b.dataset.arm = ''; b.textContent = '🎁 ' + f.n + (f.on ? ' · online' : ''); };
+    const all = fr.map(f => {
+      const b = document.createElement('button'); label(b, f);
+      b.onclick = async () => {
+        if (b.dataset.arm !== '1') { all.forEach(x => label(x[0], x[1])); b.dataset.arm = '1'; b.textContent = 'An ' + f.n + ' schenken? (' + pr.toLocaleString('de-DE') + ')'; Audio.play('select'); return; }
+        all.forEach(x => { x[0].disabled = true; }); const err = await Friends.gift(f.id, it.id); all.forEach(x => { x[0].disabled = false; label(x[0], x[1]); });
+        if (err) { $('giftMsg').textContent = err; Audio.play('back'); return; }
+        updateWallet(); show('gift', false); toast(it.name + ' ist unterwegs zu ' + f.n + '! Kommt an, sobald ' + f.n + ' online ist.'); Audio.play('hype');
+      };
+      rows.appendChild(b); return [b, f];
     });
     show('gift', true); Audio.play('select');
   }

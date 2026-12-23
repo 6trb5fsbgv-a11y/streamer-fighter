@@ -1,6 +1,6 @@
 {
-    "version":  "1.9.1",
-    "notes":  "Party beitreten klappt jetzt zuverlässig, Club-Einladung kommt nur noch einmal, Handy-Ansicht oben aufgeräumt.",
+    "version":  "1.9.2",
+    "notes":  "Gekaufte Sachen im Shop kannst du jetzt nochmal kaufen und einem Freund schenken.",
     "files":  [
                   "fonts/chakra-petch-latin-400-normal.woff2",
                   "fonts/chakra-petch-latin-600-normal.woff2",
